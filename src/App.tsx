@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addProduct, deleteProduct, listProducts } from "./db";
+import { CATEGORY_LABELS, categoryOf } from "./categories";
+import { downloadExcel } from "./export";
+import PlanView from "./PlanView";
 import ProductForm from "./ProductForm";
 import type { NewProduct, Product } from "./types";
 
 type SortKey = "expiry" | "name" | "weight";
-type View = { kind: "list" } | { kind: "add"; scan: boolean };
+type View = { kind: "list" } | { kind: "add"; scan: boolean } | { kind: "plan" };
 
 const DAY = 86_400_000;
 
@@ -72,7 +75,9 @@ export default function App() {
         {view.kind === "list" && <span className="muted">{products.length} prodotti</span>}
       </header>
 
-      {view.kind === "add" ? (
+      {view.kind === "plan" ? (
+        <PlanView products={products} onBack={() => setView({ kind: "list" })} />
+      ) : view.kind === "add" ? (
         <ProductForm
           startWithScan={view.scan}
           onSave={save}
@@ -89,6 +94,14 @@ export default function App() {
                 <option value="weight">Peso</option>
               </select>
             </label>
+            <div className="tools">
+              <button className="secondary" disabled={!products.length} onClick={() => setView({ kind: "plan" })}>
+                🍽 Piano utilizzo
+              </button>
+              <button className="secondary" disabled={!products.length} onClick={() => downloadExcel(products)}>
+                ⬇ Excel
+              </button>
+            </div>
           </div>
 
           {loaded && sorted.length === 0 && (
@@ -105,7 +118,9 @@ export default function App() {
                     <strong>{p.name}</strong>
                     {p.description && <span className="muted">{p.description}</span>}
                     <span className={`exp ${exp.cls}`}>{exp.text}</span>
-                    {w && <span className="muted">{w}</span>}
+                    <span className="muted">
+                      {[w, CATEGORY_LABELS[categoryOf(p)]].filter(Boolean).join(" · ")}
+                    </span>
                   </div>
                   <button
                     className="danger"

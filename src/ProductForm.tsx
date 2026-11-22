@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Scanner from "./Scanner";
+import { CATEGORIES, CATEGORY_LABELS, guessCategory } from "./categories";
 import { lookupBarcode } from "./lookup";
-import type { NewProduct } from "./types";
+import type { Category, NewProduct } from "./types";
 
 interface Props {
   onSave: (p: NewProduct) => Promise<void>;
@@ -16,6 +17,8 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
   const [expiry, setExpiry] = useState("");
   const [barcode, setBarcode] = useState("");
   const [scanning, setScanning] = useState(!!startWithScan);
+  const [category, setCategory] = useState<Category>("altro");
+  const [categoryTouched, setCategoryTouched] = useState(false);
   const expiryRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -31,6 +34,10 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
     setStatus("Cerco il prodotto…");
     const info = await lookupBarcode(code);
     if (info) {
+      if (info.category && info.category !== "altro") {
+        setCategory(info.category);
+        setCategoryTouched(true);
+      }
       setName(info.name ?? "");
       setDescription(info.description ?? "");
       if (info.weightGrams != null) setWeight(String(info.weightGrams));
@@ -55,9 +62,15 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       description: description.trim(),
       weightGrams: weight ? Number(weight) : null,
       expiryDate: expiry,
+      category,
       barcode: barcode.replace(/\D/g, "") || null,
     });
   }
+
+  // suggerisce la categoria finché l'utente non la sceglie a mano
+  useEffect(() => {
+    if (!categoryTouched) setCategory(guessCategory(name, description));
+  }, [name, description, categoryTouched]);
 
   useEffect(() => {
     if (!scanning && barcode) expiryRef.current?.focus();
@@ -107,6 +120,22 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       <label>
         Descrizione
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </label>
+      <label>
+        Categoria
+        <select
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value as Category);
+            setCategoryTouched(true);
+          }}
+        >
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {CATEGORY_LABELS[c]}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         Peso (g)

@@ -1,3 +1,16 @@
+export type Category =
+  | "carboidrati"
+  | "colazione"
+  | "legumi"
+  | "proteine"
+  | "latte"
+  | "formaggi"
+  | "verdura"
+  | "frutta"
+  | "dolci"
+  | "condimenti"
+  | "altro";
+
 export interface Product {
   id: string;
   name: string;
@@ -7,6 +20,8 @@ export interface Product {
   /** data di scadenza ISO (YYYY-MM-DD) */
   expiryDate: string;
   barcode: string | null;
+  /** categoria alimentare; assente nei prodotti salvati prima della v0.2 */
+  category?: Category;
   createdAt: number;
 }
 

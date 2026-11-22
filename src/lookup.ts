@@ -1,3 +1,4 @@
+import { guessCategory } from "./categories";
 import type { NewProduct } from "./types";
 
 /** Converte stringhe tipo "500 g", "1,5 kg", "75 cl" in grammi (cl/ml ≈ g). */
@@ -27,7 +28,7 @@ export async function lookupBarcode(code: string): Promise<Partial<NewProduct> |
   try {
     const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(
       code,
-    )}.json?fields=product_name,generic_name,brands,quantity,product_quantity`;
+    )}.json?fields=product_name,generic_name,brands,quantity,product_quantity,categories`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
@@ -39,6 +40,7 @@ export async function lookupBarcode(code: string): Promise<Partial<NewProduct> |
     return {
       name: name || "",
       description: p.generic_name || "",
+      category: guessCategory(p.product_name, p.generic_name, p.categories),
       weightGrams:
         Number(p.product_quantity) > 0
           ? Math.round(Number(p.product_quantity))

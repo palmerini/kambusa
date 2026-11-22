@@ -78,3 +78,26 @@ button.danger { background: transparent; color: var(--danger); padding: 8px 10px
 .status { margin: 0; color: var(--primary); }
 .scanner { display: grid; gap: 12px; justify-items: center; text-align: center; }
 .scanner video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 12px; background: #000; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tools { display: flex; gap: 8px; }
+.tools button { padding: 8px 12px; font-size: 0.9rem; }
+button:disabled { opacity: 0.4; cursor: default; }
+.plan { display: grid; gap: 12px; }
+.plan label { display: grid; gap: 4px; font-size: 0.9rem; max-width: 160px; }
+.warning { margin: 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--warn); color: var(--warn); }
+.day { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; break-inside: avoid; }
+.day h3 { margin: 0 0 8px; text-transform: capitalize; }
+.meal { padding: 8px 0; border-top: 1px solid var(--border); }
+.meal-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+.meal ul { margin: 4px 0 0; padding-left: 20px; }
+.badges { display: flex; gap: 6px; align-items: center; font-size: 0.8rem; }
+.badges .ok { color: var(--primary); }
+.badges .ok::before { content: "✓ "; }
+.badges .no { color: var(--muted); text-decoration: line-through; }
+.print-only { display: none; }
+@media print {
+  .no-print, .fab, .tools { display: none !important; }
+  .print-only { display: block; }
+  body { background: #fff; color: #000; }
+  .day { border-color: #999; }
+}
