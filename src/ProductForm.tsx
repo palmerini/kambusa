@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Scanner from "./Scanner";
 import { lookupBarcode } from "./lookup";
 import type { NewProduct } from "./types";
@@ -16,6 +16,7 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
   const [expiry, setExpiry] = useState("");
   const [barcode, setBarcode] = useState("");
   const [scanning, setScanning] = useState(!!startWithScan);
+  const expiryRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string | null>(null);
 
   async function handleDetected(code: string) {
@@ -27,7 +28,11 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       setName(info.name ?? "");
       setDescription(info.description ?? "");
       if (info.weightGrams != null) setWeight(String(info.weightGrams));
-      setStatus("Dati precompilati: controlla e inserisci la scadenza.");
+      setStatus(
+        info.weightGrams != null
+          ? "Dati precompilati: inserisci la scadenza."
+          : "Peso non disponibile per questo prodotto: inseriscilo a mano, poi la scadenza.",
+      );
     } else {
       setStatus(
         navigator.onLine
@@ -47,6 +52,10 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       barcode: barcode || null,
     });
   }
+
+  useEffect(() => {
+    if (!scanning && barcode) expiryRef.current?.focus();
+  }, [scanning, barcode]);
 
   if (scanning) {
     return <Scanner onDetected={handleDetected} onClose={() => setScanning(false)} />;
@@ -81,7 +90,7 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       </label>
       <label>
         Data di scadenza
-        <input required type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+        <input ref={expiryRef} required type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
       </label>
 
       <div className="row">
