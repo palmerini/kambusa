@@ -21,6 +21,12 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
 
   async function handleDetected(code: string) {
     setScanning(false);
+    await fillFromBarcode(code);
+  }
+
+  async function fillFromBarcode(raw: string) {
+    const code = raw.replace(/\D/g, "");
+    if (!code) return;
     setBarcode(code);
     setStatus("Cerco il prodotto…");
     const info = await lookupBarcode(code);
@@ -49,7 +55,7 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       description: description.trim(),
       weightGrams: weight ? Number(weight) : null,
       expiryDate: expiry,
-      barcode: barcode || null,
+      barcode: barcode.replace(/\D/g, "") || null,
     });
   }
 
@@ -67,7 +73,31 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       <button type="button" className="secondary" onClick={() => setScanning(true)}>
         📷 Leggi codice a barre
       </button>
-      {barcode && <p className="muted">Codice: {barcode}</p>}
+      <label>
+        Codice a barre
+        <div className="row">
+          <input
+            inputMode="numeric"
+            placeholder="es. 8076800195057"
+            value={barcode}
+            onChange={(e) => setBarcode(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                fillFromBarcode(barcode);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="secondary"
+            disabled={!barcode.trim()}
+            onClick={() => fillFromBarcode(barcode)}
+          >
+            Cerca
+          </button>
+        </div>
+      </label>
       {status && <p className="status">{status}</p>}
 
       <label>
