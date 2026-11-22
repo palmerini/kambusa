@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { addProduct, deleteProduct, listProducts } from "./db";
+import ProductForm from "./ProductForm";
+import type { NewProduct, Product } from "./types";
+
+type SortKey = "expiry" | "name" | "weight";
+type View = { kind: "list" } | { kind: "add"; scan: boolean };
+
+const DAY = 86_400_000;
+
+function daysLeft(iso: string): number {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(iso + "T00:00:00").getTime() - today.getTime()) / DAY);
+}
+
+function expiryLabel(iso: string) {
+  const d = daysLeft(iso);
+  const date = new Date(iso + "T00:00:00").toLocaleDateString("it-IT");
+  if (d < 0) return { text: `Scaduto il ${date}`, cls: "expired" };
+  if (d === 0) return { text: "Scade oggi", cls: "soon" };
+  if (d <= 7) return { text: `Scade tra ${d} g (${date})`, cls: "soon" };
+  return { text: `Scade il ${date}`, cls: "" };
+}
+
+function formatWeight(g: number | null) {
+  if (g == null) return null;
+  return g >= 1000 ? `${(g / 1000).toLocaleString("it-IT")} kg` : `${g} g`;
+}
+
+export default function App() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [sort, setSort] = useState<SortKey>("expiry");
+  const [view, setView] = useState<View>({ kind: "list" });
+  const [loaded, setLoaded] = useState(false);
+
+  const refresh = useCallback(async () => {
+    setProducts(await listProducts());
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const sorted = useMemo(() => {
+    const copy = [...products];
+    copy.sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name, "it");
+      if (sort === "weight") return (b.weightGrams ?? 0) - (a.weightGrams ?? 0);
+      return a.expiryDate.localeCompare(b.expiryDate);
+    });
+    return copy;
+  }, [products, sort]);
+
+  async function save(p: NewProduct) {
+    await addProduct(p);
+    await refresh();
+    setView({ kind: "list" });
+  }
+
+  async function remove(p: Product) {
+    if (!confirm(`Eliminare "${p.name}" dalla kambusa?`)) return;
+    await deleteProduct(p.id);
+    await refresh();
+  }
+
+  return (
+    <div className="app">
+      <header>
+        <h1>⚓ Kambusa</h1>
+        {view.kind === "list" && <span className="muted">{products.length} prodotti</span>}
+      </header>
+
+      {view.kind === "add" ? (
+        <ProductForm
+          startWithScan={view.scan}
+          onSave={save}
+          onCancel={() => setView({ kind: "list" })}
+        />
+      ) : (
+        <>
+          <div className="toolbar">
+            <label>
+              Ordina per
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                <option value="expiry">Scadenza</option>
+                <option value="name">Nome</option>
+                <option value="weight">Peso</option>
+              </select>
+            </label>
+          </div>
+
+          {loaded && sorted.length === 0 && (
+            <p className="empty">La kambusa è vuota. Aggiungi il primo prodotto!</p>
+          )}
+
+          <ul className="list">
+            {sorted.map((p) => {
+              const exp = expiryLabel(p.expiryDate);
+              const w = formatWeight(p.weightGrams);
+              return (
+                <li key={p.id}>
+                  <div className="info">
+                    <strong>{p.name}</strong>
+                    {p.description && <span className="muted">{p.description}</span>}
+                    <span className={`exp ${exp.cls}`}>{exp.text}</span>
+                    {w && <span className="muted">{w}</span>}
+                  </div>
+                  <button
+                    className="danger"
+                    aria-label={`Elimina ${p.name}`}
+                    onClick={() => remove(p)}
+                  >
+                    🗑
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="fab">
+            <button className="secondary" onClick={() => setView({ kind: "add", scan: true })}>
+              📷 Scansiona
+            </button>
+            <button onClick={() => setView({ kind: "add", scan: false })}>＋ Manuale</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
