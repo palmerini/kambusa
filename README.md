@@ -25,6 +25,9 @@ npm run deploy
 Oppure collega il repo GitHub in Cloudflare (Workers & Pages → Create → Import repository) con
 build command `npm run build` e deploy command `npx wrangler deploy`.
 
+## Icone PWA
+Partono da `public/icon.svg`: dopo averla modificata, `npm run icons` rigenera i PNG (192/512, maskable, apple-touch).
+
 ## Struttura
 - `src/db.ts` – storage IndexedDB (unico punto da toccare per nuovi campi/migrazioni)
 - `src/lookup.ts` – ricerca da codice a barre
