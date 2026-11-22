@@ -18,7 +18,6 @@ const NUTRITION: Record<Category, { portion: number; kcal100: number }> = {
 
 const DEFAULT_WEIGHT = 250; // peso stimato se il prodotto non ha il peso
 const MAX_DAYS = 60;
-const MAIN: Category[] = ["carboidrati", "legumi", "proteine", "formaggi"];
 
 type MealName = "Colazione" | "Pranzo" | "Cena";
 
@@ -103,38 +102,62 @@ export function todayIso(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export function buildPlan(products: Product[], people: number, startIso = todayIso()): Plan {
-  const warnings: string[] = [];
-  const stocks: Stock[] = products.map((p) => ({
+export type PlanMode = "bilanciato" | "durata";
+
+/** Modalità "durata": obiettivo e minimo di kcal a persona al giorno, porzioni ridotte + integrazione */
+const TARGET_DAY_KCAL = 1200;
+const MIN_DAY_KCAL = 1000;
+const DURATA_SCALE = 0.7;
+const MEAL_SHARE: Record<MealName, number> = { Colazione: 0.25, Pranzo: 0.4, Cena: 0.35 };
+/** alimenti con cui integrare un pasto che non raggiunge le kcal obiettivo */
+const TOP_UP: Record<MealName, Category[]> = {
+  Colazione: ["colazione", "dolci"],
+  Pranzo: ["carboidrati", "legumi", "proteine", "formaggi"],
+  Cena: ["carboidrati", "legumi", "proteine", "formaggi"],
+};
+
+function makeStocks(products: Product[]): Stock[] {
+  return products.map((p) => ({
     product: p,
     category: categoryOf(p),
     remaining: p.weightGrams ?? DEFAULT_WEIGHT,
     estimated: p.weightGrams == null,
   }));
+}
 
-  const expired = stocks.filter((s) => s.product.expiryDate < startIso && s.category !== "altro");
-  if (expired.length) {
-    warnings.push(`${expired.length} prodott${expired.length === 1 ? "o scaduto escluso" : "i scaduti esclusi"} dal piano.`);
-  }
+const usable = (s: Stock, date: string) =>
+  s.category !== "altro" && s.remaining > 0 && s.product.expiryDate >= date;
 
-  const usable = (s: Stock, date: string) =>
-    s.category !== "altro" && s.remaining > 0 && s.product.expiryDate >= date;
+/** Simula il piano con una data scala delle porzioni. */
+function simulate(products: Product[], people: number, startIso: string, mode: PlanMode, scale: number): Day[] {
+  const stocks = makeStocks(products);
 
-  // categorie del tutto assenti (non scadute)
-  const present = new Set(stocks.filter((s) => usable(s, startIso)).map((s) => s.category));
-  const absent = (
-    [
-      ["verdura", "verdura"],
-      ["frutta", "frutta"],
-      ["proteine", "carne, pesce o uova"],
-      ["carboidrati", "pasta, riso o pane"],
-      ["latte", "latte o yogurt"],
-    ] as [Category, string][]
-  ).filter(([c]) => !present.has(c));
-  if (absent.length) {
-    warnings.push(`Nella kambusa mancano: ${absent.map(([, l]) => l).join(", ")}. I pasti non saranno del tutto bilanciati.`);
-  }
-
+  /** preleva fino a `amount` g dalla categoria (scadenza più vicina per prima), unendo le righe dello stesso prodotto */
+  const take = (cat: Category, amount: number, date: string, items: MealItem[]): number => {
+    let left = amount;
+    const avail = stocks
+      .filter((s) => s.category === cat && usable(s, date))
+      .sort((a, b) => a.product.expiryDate.localeCompare(b.product.expiryDate));
+    for (const s of avail) {
+      if (left <= 0) break;
+      const g = Math.min(left, s.remaining);
+      s.remaining -= g;
+      left -= g;
+      const existing = items.find((i) => i.productId === s.product.id);
+      if (existing) existing.grams += g;
+      else
+        items.push({
+          productId: s.product.id,
+          name: s.product.name,
+          grams: g,
+          category: cat,
+          estimatedWeight: s.estimated,
+        });
+    }
+    return amount - left;
+  };
+  const kcalOf = (items: MealItem[]) =>
+    items.reduce((t, i) => t + (i.grams * NUTRITION[i.category].kcal100) / 100, 0);
   const days: Day[] = [];
   const recent: Category[][] = []; // categorie usate negli ultimi pasti (per la varietà)
 
@@ -149,45 +172,62 @@ export function buildPlan(products: Product[], people: number, startIso = todayI
       const lastTwo = new Set(recent.slice(-2).flat());
 
       for (const slot of def.slots) {
-        // sceglie la categoria: scadenza più vicina, con preferenza e varietà
+        // sceglie la categoria
         let best: { cat: Category; score: number } | null = null;
         slot.options.forEach((cat, idx) => {
           if (usedCats.includes(cat)) return;
           const avail = stocks.filter((s) => s.category === cat && usable(s, date));
           if (!avail.length) return;
           const soonest = Math.min(...avail.map((s) => daysBetween(date, s.product.expiryDate)));
-          const score = soonest + idx * 5 + (lastTwo.has(cat) ? 6 : 0);
+          const variety = lastTwo.has(cat) ? 6 : 0;
+          let score: number;
+          if (mode === "bilanciato") {
+            // scadenza più vicina, poi ordine di preferenza
+            score = soonest + idx * 5 + variety;
+          } else {
+            // durata: consuma ciò di cui c'è più scorta (in porzioni), così nulla resta inutilizzato
+            const total = avail.reduce((t, s) => t + s.remaining, 0);
+            const portions = total / (NUTRITION[cat].portion * people * scale || 1);
+            score = soonest * 0.1 - portions + variety * 0.2;
+          }
           if (!best || score < best.score) best = { cat, score };
         });
         if (!best) continue;
         const cat = (best as { cat: Category }).cat;
 
-        const need = Math.round(NUTRITION[cat].portion * (slot.factor ?? 1) * people);
-        const avail = stocks
+        const catNeed = Math.round(NUTRITION[cat].portion * (slot.factor ?? 1) * people * scale);
+        const total = stocks
           .filter((s) => s.category === cat && usable(s, date))
-          .sort((a, b) => a.product.expiryDate.localeCompare(b.product.expiryDate));
-        const total = avail.reduce((t, s) => t + s.remaining, 0);
-        if (total < need * 0.5) continue; // troppo poco: salta lo slot
+          .reduce((t, s) => t + s.remaining, 0);
+        // bilanciato: porzione quasi completa, altrimenti salta; durata: usa quel che resta
+        if (mode === "bilanciato" ? total < catNeed * 0.5 : total < 1) continue;
 
-        let left = need;
-        for (const s of avail) {
-          if (left <= 0) break;
-          const g = Math.min(left, s.remaining);
-          s.remaining -= g;
-          left -= g;
-          items.push({
-            productId: s.product.id,
-            name: s.product.name,
-            grams: g,
-            category: cat,
-            estimatedWeight: s.estimated,
-          });
-        }
+        take(cat, Math.min(catNeed, total), date, items);
         usedCats.push(cat);
       }
 
+      if (mode === "durata") {
+        // integra col cibo di cui c'è più scorta finché il pasto raggiunge le kcal obiettivo
+        const target = TARGET_DAY_KCAL * MEAL_SHARE[def.name] * people;
+        for (let guard = 0; guard < 40 && kcalOf(items) < target; guard++) {
+          let pick: Category | null = null;
+          let pickKcal = 0;
+          for (const cat of TOP_UP[def.name]) {
+            const avail = stocks.filter((s) => s.category === cat && usable(s, date));
+            const k = avail.reduce((t, s) => t + s.remaining, 0) * NUTRITION[cat].kcal100;
+            if (k > pickKcal) {
+              pick = cat;
+              pickKcal = k;
+            }
+          }
+          if (!pick) break;
+          const missingG = ((target - kcalOf(items)) / NUTRITION[pick].kcal100) * 100;
+          if (take(pick, Math.max(5, Math.ceil(missingG)), date, items) <= 0) break;
+        }
+      }
+
       const cats = new Set(items.map((i) => i.category));
-      const kcal = items.reduce((t, i) => t + (i.grams * NUTRITION[i.category].kcal100) / 100, 0);
+      const kcal = kcalOf(items);
       meals.push({
         name: def.name,
         items,
@@ -201,17 +241,70 @@ export function buildPlan(products: Product[], people: number, startIso = todayI
       recent.push(usedCats);
     }
 
-    // il giorno è valido solo se pranzo e cena hanno almeno un alimento principale
-    const ok = meals.slice(1).every((m) => m.items.some((i) => MAIN.includes(i.category)));
+    let ok: boolean;
+    if (mode === "bilanciato") {
+      // pranzo e cena devono coprire energia, proteine e vegetali
+      ok = meals.slice(1).every((m) => m.groups.energia && m.groups.proteine && m.groups.vegetali);
+    } else {
+      ok = meals.reduce((t, m) => t + m.kcalPerPerson, 0) >= MIN_DAY_KCAL;
+    }
     if (!ok) {
       stocks.forEach((s, i) => (s.remaining = snapshot[i])); // annulla il consumo
       break;
     }
     days.push({ index: d + 1, date, meals });
   }
+  return days;
+}
+
+export function buildPlan(
+  products: Product[],
+  people: number,
+  mode: PlanMode = "bilanciato",
+  startIso = todayIso(),
+): Plan {
+  const warnings: string[] = [];
+  const stocks = makeStocks(products);
+
+  const expired = stocks.filter((s) => s.product.expiryDate < startIso && s.category !== "altro");
+  if (expired.length) {
+    warnings.push(`${expired.length} prodott${expired.length === 1 ? "o scaduto escluso" : "i scaduti esclusi"} dal piano.`);
+  }
+
+  const present = new Set(stocks.filter((s) => usable(s, startIso)).map((s) => s.category));
+  const absent = (
+    [
+      ["verdura", "verdura"],
+      ["frutta", "frutta"],
+      ["proteine", "carne, pesce o uova"],
+      ["carboidrati", "pasta, riso o pane"],
+      ["latte", "latte o yogurt"],
+    ] as [Category, string][]
+  ).filter(([c]) => !present.has(c));
+  if (absent.length) {
+    warnings.push(
+      `Nella kambusa mancano: ${absent.map(([, l]) => l).join(", ")}.` +
+        (mode === "bilanciato" ? " Il piano sarà più corto." : " I pasti non saranno del tutto bilanciati."),
+    );
+  }
+
+  let days: Day[];
+  if (mode === "bilanciato") {
+    days = simulate(products, people, startIso, mode, 1);
+  } else {
+    // porzioni ridotte + integrazione con le scorte più abbondanti, per un obiettivo di kcal fisso al giorno
+    days = simulate(products, people, startIso, mode, DURATA_SCALE);
+    if (days.length) {
+      warnings.push(`Porzioni ridotte per far durare le scorte (circa ${TARGET_DAY_KCAL} kcal a persona al giorno).`);
+    }
+  }
 
   if (days.length === 0) {
-    warnings.push("Le scorte non bastano per un giorno completo con pranzo e cena.");
+    warnings.push(
+      mode === "bilanciato"
+        ? "Le scorte non bastano per un giorno completo e bilanciato: prova la modalità \"durata delle scorte\"."
+        : "Le scorte non bastano per un giorno completo.",
+    );
   } else if (days.length === MAX_DAYS) {
     warnings.push(`Piano limitato a ${MAX_DAYS} giornate.`);
   } else {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CATEGORY_LABELS } from "./categories";
-import { buildPlan } from "./plan";
+import { buildPlan, type PlanMode } from "./plan";
 import type { Product } from "./types";
 
 function dayLabel(iso: string) {
@@ -17,7 +17,8 @@ function fmt(g: number) {
 
 export default function PlanView({ products, onBack }: { products: Product[]; onBack: () => void }) {
   const [people, setPeople] = useState(2);
-  const plan = useMemo(() => buildPlan(products, Math.max(1, people)), [products, people]);
+  const [mode, setMode] = useState<PlanMode>("bilanciato");
+  const plan = useMemo(() => buildPlan(products, Math.max(1, people), mode), [products, people, mode]);
 
   return (
     <div className="plan">
@@ -42,7 +43,26 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
           onChange={(e) => setPeople(Math.min(200, Math.max(1, Number(e.target.value) || 1)))}
         />
       </label>
-      <p className="muted print-only">Piano per {people} persone</p>
+      <fieldset className="no-print modes">
+        <legend>Priorità</legend>
+        <label className="radio">
+          <input type="radio" name="mode" checked={mode === "bilanciato"} onChange={() => setMode("bilanciato")} />
+          <span>
+            <strong>Bilanciamento nutrizionale</strong>
+            <span className="muted"> — ogni pranzo e cena con energia, proteine e vegetali; il piano si ferma quando non è più possibile</span>
+          </span>
+        </label>
+        <label className="radio">
+          <input type="radio" name="mode" checked={mode === "durata"} onChange={() => setMode("durata")} />
+          <span>
+            <strong>Durata delle scorte</strong>
+            <span className="muted"> — usa tutto ciò che c'è e riduce le porzioni per coprire più giornate</span>
+          </span>
+        </label>
+      </fieldset>
+      <p className="muted print-only">
+        Piano per {people} persone · priorità: {mode === "bilanciato" ? "bilanciamento nutrizionale" : "durata delle scorte"}
+      </p>
 
       {plan.warnings.map((w) => (
         <p key={w} className="warning">

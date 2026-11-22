@@ -101,3 +101,11 @@ button:disabled { opacity: 0.4; cursor: default; }
   body { background: #fff; color: #000; }
   .day { border-color: #999; }
 }
+.modes { border: 1px solid var(--border); border-radius: 10px; display: grid; gap: 8px; padding: 10px 12px; margin: 0; }
+.modes legend { font-size: 0.85rem; color: var(--muted); padding: 0 4px; }
+.plan label.radio { display: flex; gap: 8px; align-items: flex-start; max-width: none; font-size: 0.95rem; }
+.radio input { width: auto; margin-top: 4px; }
+.modes { border: 1px solid var(--border); border-radius: 10px; display: grid; gap: 8px; padding: 10px 12px; margin: 0; }
+.modes legend { font-size: 0.85rem; color: var(--muted); padding: 0 4px; }
+.plan label.radio { display: flex; gap: 8px; align-items: flex-start; max-width: none; font-size: 0.95rem; }
+.radio input { width: auto; margin-top: 4px; }
