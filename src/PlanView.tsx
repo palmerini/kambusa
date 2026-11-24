@@ -20,7 +20,16 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
   const [peopleText, setPeopleText] = useState("4");
   const people = Math.min(200, Math.max(1, parseInt(peopleText, 10) || 1));
   const [mode, setMode] = useState<PlanMode>("bilanciato");
-  const plan = useMemo(() => buildPlan(products, people, mode), [products, people, mode]);
+  // il piano si ricalcola solo premendo "Rigenera il piano"
+  const [applied, setApplied] = useState<{ people: number; mode: PlanMode }>({ people: 4, mode: "bilanciato" });
+  const plan = useMemo(() => buildPlan(products, applied.people, applied.mode), [products, applied]);
+  const dirty = applied.people !== people || applied.mode !== mode;
+
+  function regenerate() {
+    (document.activeElement as HTMLElement | null)?.blur(); // chiude il tastierino
+    setPeopleText(String(people));
+    setApplied({ people, mode });
+  }
 
   return (
     <div className="plan">
@@ -64,8 +73,15 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
           </span>
         </label>
       </fieldset>
-      <p className="muted print-only">
-        Piano per {people} persone · priorità: {mode === "bilanciato" ? "bilanciamento nutrizionale" : "durata delle scorte"}
+      <button type="button" className="no-print" onClick={regenerate}>
+        🔄 Rigenera il piano
+      </button>
+      {dirty && (
+        <p className="warning no-print">Hai cambiato le impostazioni: premi “Rigenera il piano” per aggiornare.</p>
+      )}
+      <p className="muted">
+        Piano per {applied.people} persone · priorità:{" "}
+        {applied.mode === "bilanciato" ? "bilanciamento nutrizionale" : "durata delle scorte"}
       </p>
 
       {plan.warnings.map((w) => (
