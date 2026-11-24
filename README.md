@@ -8,7 +8,9 @@ dell'utente e l'app si precarica con un service worker: funziona anche senza con
 - Inserimento manuale
 - Inserimento da codice a barre (fotocamera, ZXing). Se online i dati si precompilano da
   [Open Food Facts](https://world.openfoodfacts.org); offline resta il codice e si compila a mano
-- Eliminazione prodotto
+- Eliminazione e modifica prodotto, campo quantità
+- Export Excel e import dallo stesso formato (duplicati ignorati)
+- Piano utilizzo scorte (bilanciamento o durata)
 
 ## Sviluppo
 ```bash

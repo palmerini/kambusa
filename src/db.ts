@@ -38,3 +38,13 @@ export async function deleteProduct(id: string): Promise<void> {
 export async function updateProduct(p: Product): Promise<void> {
   await (await db()).put("products", p);
 }
+
+export async function addProducts(list: NewProduct[]): Promise<void> {
+  const d = await db();
+  const tx = d.transaction("products", "readwrite");
+  const now = Date.now();
+  await Promise.all([
+    ...list.map((p, i) => tx.store.add({ ...p, id: crypto.randomUUID(), createdAt: now + i })),
+    tx.done,
+  ]);
+}

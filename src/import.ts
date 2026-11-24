@@ -1,0 +1,150 @@
+import { CATEGORIES, CATEGORY_LABELS, guessCategory } from "./categories";
+import type { Category, NewProduct, Product } from "./types";
+
+export interface ImportResult {
+  products: NewProduct[];
+  duplicates: number;
+  errors: string[];
+}
+
+const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+const COLUMNS: Record<string, string[]> = {
+  name: ["prodotto", "nome"],
+  description: ["descrizione"],
+  category: ["categoria"],
+  weight: ["peso confezione (g)", "peso (g)", "peso"],
+  quantity: ["quantità", "quantita"],
+  expiry: ["scadenza", "data di scadenza"],
+  barcode: ["codice a barre", "barcode"],
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Converte una cella (Date, seriale Excel, "gg/mm/aaaa", "aaaa-mm-gg") in ISO, o null. */
+function toIsoDate(v: unknown): string | null {
+  if (v instanceof Date && !Number.isNaN(v.getTime())) {
+    // le date scritte dall'export sono mezzanotte UTC
+    return `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`;
+  }
+  if (typeof v === "number" && v > 20000 && v < 80000) {
+    return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);
+  }
+  if (typeof v === "string") {
+    const s = v.trim();
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) return valid(+m[1], +m[2], +m[3]);
+    m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+    if (m) return valid(+m[3], +m[2], +m[1]);
+  }
+  return null;
+}
+
+function valid(y: number, mo: number, d: number): string | null {
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d
+    ? `${y}-${pad(mo)}-${pad(d)}`
+    : null;
+}
+
+function toNumber(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "string" && v.trim()) {
+    const n = Number(v.trim().replace(",", "."));
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function toCategory(v: unknown, name: string, description: string): Category {
+  const s = norm(v);
+  if (s) {
+    const byLabel = CATEGORIES.find((c) => norm(CATEGORY_LABELS[c]) === s || c === s);
+    if (byLabel) return byLabel;
+  }
+  return guessCategory(name, description);
+}
+
+const dupKey = (name: string, expiry: string, weight: number | null) =>
+  `${norm(name)}|${expiry}|${weight ?? ""}`;
+
+/** Interpreta le righe di un foglio con le colonne prodotte dall'export. */
+export function parseRows(rows: unknown[][], existing: Product[]): ImportResult {
+  const result: ImportResult = { products: [], duplicates: 0, errors: [] };
+  if (!rows.length) {
+    result.errors.push("Il file è vuoto.");
+    return result;
+  }
+
+  const header = rows[0].map(norm);
+  const col: Record<string, number> = {};
+  for (const [key, aliases] of Object.entries(COLUMNS)) {
+    col[key] = header.findIndex((h) => aliases.includes(h));
+  }
+  if (col.name < 0 || col.expiry < 0) {
+    result.errors.push('Colonne non riconosciute: servono almeno "Prodotto" e "Scadenza" nella prima riga.');
+    return result;
+  }
+
+  const seen = new Set(existing.map((p) => dupKey(p.name, p.expiryDate, p.weightGrams)));
+  const cell = (row: unknown[], key: string) => (col[key] >= 0 ? row[col[key]] : undefined);
+
+  rows.slice(1).forEach((row, i) => {
+    const line = i + 2;
+    if (row.every((c) => c == null || String(c).trim() === "")) return;
+
+    const name = String(cell(row, "name") ?? "").trim();
+    if (!name) {
+      result.errors.push(`Riga ${line}: nome mancante.`);
+      return;
+    }
+    const expiryDate = toIsoDate(cell(row, "expiry"));
+    if (!expiryDate) {
+      result.errors.push(`Riga ${line} (${name}): scadenza mancante o non valida.`);
+      return;
+    }
+    const weightGrams = toNumber(cell(row, "weight"));
+    const qty = toNumber(cell(row, "quantity"));
+    const description = String(cell(row, "description") ?? "").trim();
+    const barcode = String(cell(row, "barcode") ?? "").replace(/\D/g, "");
+
+    const key = dupKey(name, expiryDate, weightGrams != null && weightGrams > 0 ? weightGrams : null);
+    if (seen.has(key)) {
+      result.duplicates++;
+      return;
+    }
+    seen.add(key);
+
+    result.products.push({
+      name,
+      description,
+      weightGrams: weightGrams != null && weightGrams > 0 ? Math.round(weightGrams) : null,
+      quantity: qty != null && qty >= 1 ? Math.round(qty) : 1,
+      expiryDate,
+      barcode: barcode || null,
+      category: toCategory(cell(row, "category"), name, description),
+    });
+  });
+
+  if (!result.products.length && !result.duplicates && !result.errors.length) {
+    result.errors.push("Nessuna riga da importare.");
+  }
+  return result;
+}
+
+/** Legge un file .xlsx e lo interpreta. */
+export async function readImportFile(file: File, existing: Product[]): Promise<ImportResult> {
+  try {
+    // caricato solo quando serve
+    const { readSheet } = await import("read-excel-file/browser");
+    const rows = (await readSheet(file)) as unknown[][];
+    return parseRows(rows, existing);
+  } catch {
+    return {
+      products: [],
+      duplicates: 0,
+      errors: ["Impossibile leggere il file: usa un .xlsx generato dall'export della kambusa."],
+    };
+  }
+}
+

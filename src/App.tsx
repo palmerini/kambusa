@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { addProduct, deleteProduct, listProducts, updateProduct } from "./db";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { addProduct, addProducts, deleteProduct, listProducts, updateProduct } from "./db";
 import { CATEGORY_LABELS, categoryOf } from "./categories";
 import { downloadExcel } from "./export";
+import { readImportFile } from "./import";
 import PlanView from "./PlanView";
 import ProductForm from "./ProductForm";
 import { quantityOf, type NewProduct, type Product } from "./types";
@@ -63,6 +64,27 @@ export default function App() {
     setView({ kind: "list" });
   }
 
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [importMsg, setImportMsg] = useState<{ text: string; errors: string[] } | null>(null);
+
+  async function handleImport(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // permette di riselezionare lo stesso file
+    if (!file) return;
+    const r = await readImportFile(file, products);
+    const parts = [`${r.products.length} da importare`];
+    if (r.duplicates) parts.push(`${r.duplicates} già presenti (ignorati)`);
+    if (r.errors.length) parts.push(`${r.errors.length} non valide`);
+    if (r.products.length === 0) {
+      setImportMsg({ text: `Nessun prodotto importato (${parts.slice(1).join(", ") || "file vuoto"}).`, errors: r.errors });
+      return;
+    }
+    if (!confirm(`Importare dal file "${file.name}"?\n${parts.join(", ")}.`)) return;
+    await addProducts(r.products);
+    await refresh();
+    setImportMsg({ text: `Importati ${r.products.length} prodotti.${r.duplicates ? ` ${r.duplicates} già presenti ignorati.` : ""}`, errors: r.errors });
+  }
+
   async function remove(p: Product) {
     if (!confirm(`Eliminare "${p.name}" dalla kambusa?`)) return;
     await deleteProduct(p.id);
@@ -104,8 +126,37 @@ export default function App() {
               <button className="secondary" disabled={!products.length} onClick={() => downloadExcel(products)}>
                 ⬇ Excel
               </button>
+              <button className="secondary" onClick={() => fileRef.current?.click()}>
+                ⬆ Importa
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                hidden
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                onChange={handleImport}
+              />
             </div>
           </div>
+
+          {importMsg && (
+            <div className="warning">
+              <p style={{ margin: 0 }}>
+                {importMsg.text}{" "}
+                <button className="link" onClick={() => setImportMsg(null)}>
+                  chiudi
+                </button>
+              </p>
+              {importMsg.errors.length > 0 && (
+                <ul>
+                  {importMsg.errors.slice(0, 5).map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                  {importMsg.errors.length > 5 && <li>… e altre {importMsg.errors.length - 5}</li>}
+                </ul>
+              )}
+            </div>
+          )}
 
           {loaded && sorted.length === 0 && (
             <p className="empty">La kambusa è vuota. Aggiungi il primo prodotto!</p>
