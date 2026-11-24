@@ -16,9 +16,11 @@ function fmt(g: number) {
 }
 
 export default function PlanView({ products, onBack }: { products: Product[]; onBack: () => void }) {
-  const [people, setPeople] = useState(2);
+  // il testo resta libero mentre si digita (anche vuoto); il numero valido (1–200) alimenta il piano
+  const [peopleText, setPeopleText] = useState("4");
+  const people = Math.min(200, Math.max(1, parseInt(peopleText, 10) || 1));
   const [mode, setMode] = useState<PlanMode>("bilanciato");
-  const plan = useMemo(() => buildPlan(products, Math.max(1, people), mode), [products, people, mode]);
+  const plan = useMemo(() => buildPlan(products, people, mode), [products, people, mode]);
 
   return (
     <div className="plan">
@@ -35,12 +37,14 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
       <label className="no-print">
         Numero di persone
         <input
-          type="number"
+          type="text"
           inputMode="numeric"
-          min={1}
-          max={200}
-          value={people}
-          onChange={(e) => setPeople(Math.min(200, Math.max(1, Number(e.target.value) || 1)))}
+          pattern="[0-9]*"
+          maxLength={3}
+          value={peopleText}
+          onChange={(e) => setPeopleText(e.target.value.replace(/\D/g, ""))}
+          onFocus={(e) => e.target.select()}
+          onBlur={() => setPeopleText(String(people))}
         />
       </label>
       <fieldset className="no-print modes">
