@@ -1,5 +1,5 @@
 import { categoryOf } from "./categories";
-import type { Category, Product } from "./types";
+import { quantityOf, type Category, type Product } from "./types";
 
 /** Porzione a persona (g) e kcal/100 g indicative per categoria. */
 const NUTRITION: Record<Category, { portion: number; kcal100: number }> = {
@@ -120,7 +120,7 @@ function makeStocks(products: Product[]): Stock[] {
   return products.map((p) => ({
     product: p,
     category: categoryOf(p),
-    remaining: p.weightGrams ?? DEFAULT_WEIGHT,
+    remaining: (p.weightGrams ?? DEFAULT_WEIGHT) * quantityOf(p),
     estimated: p.weightGrams == null,
   }));
 }

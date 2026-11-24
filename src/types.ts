@@ -17,6 +17,8 @@ export interface Product {
   description: string;
   /** peso in grammi */
   weightGrams: number | null;
+  /** numero di confezioni (il peso è per confezione); assente = 1 */
+  quantity?: number;
   /** data di scadenza ISO (YYYY-MM-DD) */
   expiryDate: string;
   barcode: string | null;
@@ -26,3 +28,6 @@ export interface Product {
 }
 
 export type NewProduct = Omit<Product, "id" | "createdAt">;
+
+/** numero di confezioni; i prodotti salvati prima della v0.3 ne hanno una */
+export const quantityOf = (p: Pick<Product, "quantity">): number => p.quantity ?? 1;

@@ -34,3 +34,7 @@ export async function addProduct(p: NewProduct): Promise<Product> {
 export async function deleteProduct(id: string): Promise<void> {
   await (await db()).delete("products", id);
 }
+
+export async function updateProduct(p: Product): Promise<void> {
+  await (await db()).put("products", p);
+}

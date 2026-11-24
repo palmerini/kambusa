@@ -2,23 +2,26 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Scanner from "./Scanner";
 import { CATEGORIES, CATEGORY_LABELS, guessCategory } from "./categories";
 import { lookupBarcode } from "./lookup";
-import type { Category, NewProduct } from "./types";
+import { quantityOf, type Category, type NewProduct, type Product } from "./types";
 
 interface Props {
   onSave: (p: NewProduct) => Promise<void>;
   onCancel: () => void;
   startWithScan?: boolean;
+  /** se presente, il modulo modifica questo prodotto */
+  initial?: Product;
 }
 
-export default function ProductForm({ onSave, onCancel, startWithScan }: Props) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [weight, setWeight] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [barcode, setBarcode] = useState("");
+export default function ProductForm({ onSave, onCancel, startWithScan, initial }: Props) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [weight, setWeight] = useState(initial?.weightGrams != null ? String(initial.weightGrams) : "");
+  const [quantity, setQuantity] = useState(initial ? String(quantityOf(initial)) : "1");
+  const [expiry, setExpiry] = useState(initial?.expiryDate ?? "");
+  const [barcode, setBarcode] = useState(initial?.barcode ?? "");
   const [scanning, setScanning] = useState(!!startWithScan);
-  const [category, setCategory] = useState<Category>("altro");
-  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [category, setCategory] = useState<Category>(initial?.category ?? "altro");
+  const [categoryTouched, setCategoryTouched] = useState(!!initial?.category);
   const expiryRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -43,8 +46,8 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       if (info.weightGrams != null) setWeight(String(info.weightGrams));
       setStatus(
         info.weightGrams != null
-          ? "Dati precompilati: inserisci la scadenza."
-          : "Peso non disponibile per questo prodotto: inseriscilo a mano, poi la scadenza.",
+          ? "Dati precompilati: inserisci quantità e scadenza."
+          : "Peso non disponibile per questo prodotto: inseriscilo a mano.",
       );
     } else {
       setStatus(
@@ -53,6 +56,8 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
           : "Sei offline: compila i campi a mano.",
       );
     }
+    // il focus va dato solo a ricerca finita, mai mentre si digita il codice
+    setTimeout(() => expiryRef.current?.focus(), 0);
   }
 
   async function submit(e: FormEvent) {
@@ -61,6 +66,7 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
       name: name.trim(),
       description: description.trim(),
       weightGrams: weight ? Number(weight) : null,
+      quantity: Math.max(1, Math.round(Number(quantity)) || 1),
       expiryDate: expiry,
       category,
       barcode: barcode.replace(/\D/g, "") || null,
@@ -72,17 +78,13 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
     if (!categoryTouched) setCategory(guessCategory(name, description));
   }, [name, description, categoryTouched]);
 
-  useEffect(() => {
-    if (!scanning && barcode) expiryRef.current?.focus();
-  }, [scanning, barcode]);
-
   if (scanning) {
     return <Scanner onDetected={handleDetected} onClose={() => setScanning(false)} />;
   }
 
   return (
     <form className="form" onSubmit={submit}>
-      <h2>Nuovo prodotto</h2>
+      <h2>{initial ? "Modifica prodotto" : "Nuovo prodotto"}</h2>
       <button type="button" className="secondary" onClick={() => setScanning(true)}>
         📷 Leggi codice a barre
       </button>
@@ -137,16 +139,30 @@ export default function ProductForm({ onSave, onCancel, startWithScan }: Props) 
           ))}
         </select>
       </label>
-      <label>
-        Peso (g)
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          value={weight}
-          onChange={(e) => setWeight(e.target.value)}
-        />
-      </label>
+      <div className="row">
+        <label className="grow">
+          Peso confezione (g)
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
+          />
+        </label>
+        <label className="grow">
+          Quantità
+          <input
+            required
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+        </label>
+      </div>
       <label>
         Data di scadenza
         <input ref={expiryRef} required type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />

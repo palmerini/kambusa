@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { addProduct, deleteProduct, listProducts } from "./db";
+import { addProduct, deleteProduct, listProducts, updateProduct } from "./db";
 import { CATEGORY_LABELS, categoryOf } from "./categories";
 import { downloadExcel } from "./export";
 import PlanView from "./PlanView";
 import ProductForm from "./ProductForm";
-import type { NewProduct, Product } from "./types";
+import { quantityOf, type NewProduct, type Product } from "./types";
 
 type SortKey = "expiry" | "name" | "weight";
-type View = { kind: "list" } | { kind: "add"; scan: boolean } | { kind: "plan" };
+type View = { kind: "list" } | { kind: "add"; scan: boolean } | { kind: "edit"; product: Product } | { kind: "plan" };
 
 const DAY = 86_400_000;
 
@@ -50,14 +50,15 @@ export default function App() {
     const copy = [...products];
     copy.sort((a, b) => {
       if (sort === "name") return a.name.localeCompare(b.name, "it");
-      if (sort === "weight") return (b.weightGrams ?? 0) - (a.weightGrams ?? 0);
+      if (sort === "weight") return (b.weightGrams ?? 0) * quantityOf(b) - (a.weightGrams ?? 0) * quantityOf(a);
       return a.expiryDate.localeCompare(b.expiryDate);
     });
     return copy;
   }, [products, sort]);
 
   async function save(p: NewProduct) {
-    await addProduct(p);
+    if (view.kind === "edit") await updateProduct({ ...view.product, ...p });
+    else await addProduct(p);
     await refresh();
     setView({ kind: "list" });
   }
@@ -77,9 +78,11 @@ export default function App() {
 
       {view.kind === "plan" ? (
         <PlanView products={products} onBack={() => setView({ kind: "list" })} />
-      ) : view.kind === "add" ? (
+      ) : view.kind === "add" || view.kind === "edit" ? (
         <ProductForm
-          startWithScan={view.scan}
+          key={view.kind === "edit" ? view.product.id : "new"}
+          initial={view.kind === "edit" ? view.product : undefined}
+          startWithScan={view.kind === "add" && view.scan}
           onSave={save}
           onCancel={() => setView({ kind: "list" })}
         />
@@ -111,7 +114,9 @@ export default function App() {
           <ul className="list">
             {sorted.map((p) => {
               const exp = expiryLabel(p.expiryDate);
+              const q = quantityOf(p);
               const w = formatWeight(p.weightGrams);
+              const size = w ? (q > 1 ? `${q} × ${w}` : w) : q > 1 ? `${q} pz` : null;
               return (
                 <li key={p.id}>
                   <div className="info">
@@ -119,16 +124,25 @@ export default function App() {
                     {p.description && <span className="muted">{p.description}</span>}
                     <span className={`exp ${exp.cls}`}>{exp.text}</span>
                     <span className="muted">
-                      {[w, CATEGORY_LABELS[categoryOf(p)]].filter(Boolean).join(" · ")}
+                      {[size, CATEGORY_LABELS[categoryOf(p)]].filter(Boolean).join(" · ")}
                     </span>
                   </div>
-                  <button
-                    className="danger"
-                    aria-label={`Elimina ${p.name}`}
-                    onClick={() => remove(p)}
-                  >
-                    🗑
-                  </button>
+                  <div className="actions">
+                    <button
+                      className="edit"
+                      aria-label={`Modifica ${p.name}`}
+                      onClick={() => setView({ kind: "edit", product: p })}
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      className="danger"
+                      aria-label={`Elimina ${p.name}`}
+                      onClick={() => remove(p)}
+                    >
+                      🗑
+                    </button>
+                  </div>
                 </li>
               );
             })}

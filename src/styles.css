@@ -109,3 +109,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .modes legend { font-size: 0.85rem; color: var(--muted); padding: 0 4px; }
 .plan label.radio { display: flex; gap: 8px; align-items: flex-start; max-width: none; font-size: 0.95rem; }
 .radio input { width: auto; margin-top: 4px; }
+.grow { flex: 1; min-width: 0; }
+.row label.grow { display: grid; gap: 4px; }
+.scanner-tools { width: 100%; align-items: center; }
+.scanner-tools input[type=range] { flex: 2; padding: 0; }
+.scanner-tools button { flex: 1; }
+.list .actions { display: flex; flex-shrink: 0; }
+button.edit { background: transparent; color: var(--primary); padding: 8px 10px; font-size: 1.2rem; }
