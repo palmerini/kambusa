@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { CATEGORY_LABELS } from "./categories";
-import { buildPlan, type PlanMode } from "./plan";
+import { buildPlan, type Plan, type PlanMode } from "./plan";
 import type { Product } from "./types";
 
 function dayLabel(iso: string) {
@@ -12,8 +11,19 @@ function dayLabel(iso: string) {
 }
 
 function fmt(g: number) {
-  return g >= 1000 ? `${(g / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 })} kg` : `${g} g`;
+  return g >= 1000
+    ? `${(g / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 })} kg`
+    : `${g.toLocaleString("it-IT", { maximumFractionDigits: 1 })} g`;
 }
+
+const STAT_LABELS: [keyof Plan["stats"], string][] = [
+  ["legumi", "legumi"],
+  ["pesce", "pesce"],
+  ["uova", "uova"],
+  ["carne", "carne"],
+  ["salume", "salumi"],
+  ["formaggio", "formaggi"],
+];
 
 export default function PlanView({ products, onBack }: { products: Product[]; onBack: () => void }) {
   // il testo resta libero mentre si digita (anche vuoto); il numero valido (1–200) alimenta il piano
@@ -80,9 +90,15 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
         <p className="warning no-print">Hai cambiato le impostazioni: premi “Rigenera il piano” per aggiornare.</p>
       )}
       <p className="muted">
-        Piano per {applied.people} persone · priorità:{" "}
+        Dosi per <strong>{applied.people}</strong> {applied.people === 1 ? "persona" : "persone"} · priorità:{" "}
         {applied.mode === "bilanciato" ? "bilanciamento nutrizionale" : "durata delle scorte"}
       </p>
+
+      {plan.days.length >= 3 && (
+        <p className="muted">
+          Nel piano: {STAT_LABELS.map(([k, l]) => `${l} ${plan.stats[k]}×`).join(" · ")}
+        </p>
+      )}
 
       {plan.warnings.map((w) => (
         <p key={w} className="warning">
@@ -106,18 +122,28 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
                   <span className="muted">≈ {m.kcalPerPerson} kcal/pers.</span>
                 </span>
               </div>
-              {m.items.length === 0 ? (
+              {m.dishes.length === 0 ? (
                 <p className="muted">Niente di disponibile</p>
               ) : (
-                <ul>
-                  {m.items.map((i, k) => (
-                    <li key={k}>
-                      {i.name} — <strong>{fmt(i.grams)}</strong>
-                      {i.estimatedWeight && <span className="muted"> (peso stimato)</span>}
-                      <span className="muted"> · {CATEGORY_LABELS[i.category]}</span>
-                    </li>
-                  ))}
-                </ul>
+                m.dishes.map((dish, di) => (
+                  <div key={di} className="dish">
+                    {dish.course !== m.name && (
+                      <div className="dish-head">
+                        <span className="course">{dish.course}</span>
+                        {dish.title && <span> · {dish.title}</span>}
+                      </div>
+                    )}
+                    <ul>
+                      {dish.items.map((i, k) => (
+                        <li key={k}>
+                          {i.name} — <strong>{fmt(i.grams)}</strong>
+                          <span className="muted"> ({fmt(i.perPerson)} a persona)</span>
+                          {i.estimatedWeight && <span className="muted"> · peso stimato</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))
               )}
             </div>
           ))}
@@ -125,7 +151,8 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
       ))}
 
       <p className="muted disclaimer">
-        Piano indicativo: porzioni e calorie sono stime per categoria, non un parere nutrizionale.
+        Piano indicativo, ispirato alla dieta mediterranea: quantità totali per {applied.people}{" "}
+        {applied.people === 1 ? "persona" : "persone"} (tra parentesi la dose a persona); porzioni e calorie sono stime, non un parere nutrizionale.
       </p>
     </div>
   );
