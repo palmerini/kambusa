@@ -16,15 +16,15 @@ type MealName = "Colazione" | "Pranzo" | "Cena";
 
 /** Tipo di alimento più fine della categoria, dedotto dal nome. */
 export type Kind =
-  | "pasta" | "cereale" | "pane" | "patate"
+  | "pasta" | "ripiena" | "cereale" | "pane" | "patate"
   | "pesce" | "uova" | "carne" | "salume" | "legumi" | "formaggio"
-  | "pomodoro" | "verdura" | "frutta" | "fruttasecca"
+  | "pomodoro" | "verdura" | "zuppa" | "frutta" | "fruttasecca"
   | "latte" | "yogurt" | "bevanda" | "biscotti" | "dolce" | "olio" | "altro";
 
 const KCAL100: Record<Kind, number> = {
-  pasta: 350, cereale: 350, pane: 270, patate: 77,
+  pasta: 350, ripiena: 300, cereale: 350, pane: 270, patate: 77,
   pesce: 130, uova: 143, carne: 170, salume: 250, legumi: 110, formaggio: 300,
-  pomodoro: 25, verdura: 30, frutta: 55, fruttasecca: 600,
+  pomodoro: 25, verdura: 30, zuppa: 35, frutta: 55, fruttasecca: 600,
   latte: 50, yogurt: 65, bevanda: 30, biscotti: 430, dolce: 330, olio: 880, altro: 0,
 };
 
@@ -35,6 +35,7 @@ export function kindOf(p: Pick<Product, "name" | "description">, cat: Category):
       if (/patat/.test(t)) return "patate";
       if (/\bpane\b|bread|pancarr/.test(t)) return "pane";
       if (/farina|flour|semola/.test(t)) return "altro"; // ingrediente, non un piatto
+      if (/tortellin|ravioli|cappellett|agnolotti|tortelli|cannelloni/.test(t)) return "ripiena";
       if (/\briso\b|risotto|rice|farro|\borzo|couscous|cuscus|quinoa|bulgur|polenta/.test(t)) return "cereale";
       return "pasta";
     case "proteine":
@@ -45,6 +46,7 @@ export function kindOf(p: Pick<Product, "name" | "description">, cat: Category):
     case "legumi": return "legumi";
     case "formaggi": return "formaggio";
     case "verdura":
+      if (/minestron|zuppa|vellutata|passato di verdur/.test(t)) return "zuppa";
       return /passata|pelati|polpa|sugo|concentrato|conserva|tomato (sauce|puree)/.test(t) ? "pomodoro" : "verdura";
     case "frutta":
       return /\bnoci\b|mandorl|nocciol|arachid|uvetta|datteri|\bnuts\b|almond|raisin/.test(t) ? "fruttasecca" : "frutta";
@@ -63,6 +65,7 @@ export function kindOf(p: Pick<Product, "name" | "description">, cat: Category):
 interface Part {
   key: string;
   kinds: Kind[]; // alternative, in ordine di preferenza
+  fallbackKinds?: Kind[]; // usate solo se nessuna di `kinds` è disponibile
   g: number; // grammi a persona
   byKind?: Partial<Record<Kind, number>>; // grammi a persona specifici per tipo
   optional?: boolean;
@@ -107,7 +110,7 @@ const CONTORNO: DishT = {
   course: "Contorno",
   optional: true,
   title: (n) => first(n.v),
-  parts: [P("v", ["verdura"], 150), P("o", ["olio"], 5, { optional: true })],
+  parts: [P("v", ["verdura"], 150, { fallbackKinds: ["zuppa"], byKind: { zuppa: 150 } }), P("o", ["olio"], 5, { optional: true })],
 };
 const PANE: DishT = {
   course: "Pane",
@@ -172,8 +175,17 @@ const TEMPLATES: Template[] = [
   primo("pasta-formaggio", "formaggio", (n) => `${first(n.c)}${n.t ? " al pomodoro" : ""} con ${first(n.g)}`, [
     P("c", CEREALI, 80), P("t", ["pomodoro"], 100, { optional: true }), P("g", ["formaggio"], 20), P("o", ["olio"], 10, { optional: true }),
   ]),
+  primo("pasta-ripiena", null, (n) => `${first(n.r)}${n.t ? " al pomodoro" : ""}`, [
+    P("r", ["ripiena"], 100), P("t", ["pomodoro"], 50, { optional: true }), P("o", ["olio"], 10, { optional: true }),
+  ]),
+  primo("minestra-legumi", "legumi", (n) => `${first(n.z)} con ${first(n.l)}${n.c ? " e " + n.c : ""}`, [
+    P("z", ["zuppa"], 250), P("l", ["legumi"], 60), P("c", CEREALI, 40, { optional: true }), P("o", ["olio"], 10, { optional: true }),
+  ]),
   primo("pasta-pomodoro", null, (n) => `${first(n.c)}${n.t ? " al pomodoro" : " in bianco"}`, [
     P("c", CEREALI, 80), P("t", ["pomodoro"], 100, { optional: true }), P("o", ["olio"], 10, { optional: true }),
+  ], true),
+  primo("minestra", null, (n) => `${first(n.z)}${n.c ? " con " + n.c : ""}`, [
+    P("z", ["zuppa"], 300), P("c", CEREALI, 40, { optional: true }), P("o", ["olio"], 10, { optional: true }),
   ], true),
   primo("pasta-verdure", null, (n) => `${first(n.c)} con ${first(n.v)}`, [
     P("c", CEREALI, 80), P("v", ["verdura"], 100), P("o", ["olio"], 10, { optional: true }),
@@ -270,10 +282,10 @@ function makeStocks(products: Product[]): Stock[] {
 
 const usable = (s: Stock, date: string) => s.kind !== "altro" && s.remaining > 0 && s.product.expiryDate >= date;
 
-const ENERGIA: Kind[] = ["pasta", "cereale", "pane", "patate", "legumi", "biscotti"];
+const ENERGIA: Kind[] = ["pasta", "ripiena", "cereale", "pane", "patate", "legumi", "biscotti"];
 const PROTEINE: Kind[] = ["legumi", "pesce", "uova", "carne", "salume", "formaggio", "latte", "yogurt"];
-const VEGETALI: Kind[] = ["pomodoro", "verdura", "frutta"];
-const PROTEINE_PIATTO: Kind[] = ["legumi", "pesce", "uova", "carne", "salume", "formaggio"];
+const VEGETALI: Kind[] = ["pomodoro", "verdura", "zuppa", "frutta"];
+const PROTEINE_PIATTO: Kind[] = ["ripiena", "legumi", "pesce", "uova", "carne", "salume", "formaggio"];
 
 // ---------- composizione di un pasto ----------
 
@@ -345,17 +357,22 @@ function compose(t: Template, ctx: Ctx): Composed | null {
         if (!part.optional) break;
         continue;
       }
-      let best: { kind: Kind; score: number; total: number; need: number } | null = null;
-      part.kinds.forEach((kind, idx) => {
-        const avail = ctx.stocks.filter((s) => s.kind === kind && usable(s, ctx.date));
-        if (!avail.length) return;
-        const need = round5((part.byKind?.[kind] ?? part.g) * ctx.people * ctx.scale);
-        const total = avail.reduce((x, s) => x + s.remaining, 0);
-        if (total < (ctx.mode === "bilanciato" ? need * 0.6 : 1)) return;
-        const days = Math.min(...avail.map((s) => daysBetween(ctx.date, s.product.expiryDate)));
-        const score = days + idx * 3;
-        if (!best || score < best.score) best = { kind, score, total, need };
-      });
+      const choose = (kinds: Kind[]) => {
+        let found: { kind: Kind; score: number; total: number; need: number } | null = null;
+        kinds.forEach((kind, idx) => {
+          const avail = ctx.stocks.filter((s) => s.kind === kind && usable(s, ctx.date));
+          if (!avail.length) return;
+          const need = round5((part.byKind?.[kind] ?? part.g) * ctx.people * ctx.scale);
+          const total = avail.reduce((x, s) => x + s.remaining, 0);
+          if (total < (ctx.mode === "bilanciato" ? need * 0.6 : 1)) return;
+          const days = Math.min(...avail.map((s) => daysBetween(ctx.date, s.product.expiryDate)));
+          const score = days + idx * 3;
+          if (!found || score < found.score) found = { kind, score, total, need };
+        });
+        return found as { kind: Kind; score: number; total: number; need: number } | null;
+      };
+      let best = choose(part.kinds);
+      if (!best && part.fallbackKinds) best = choose(part.fallbackKinds);
       if (!best) {
         if (!part.optional) {
           ok = false;
@@ -393,26 +410,47 @@ function compose(t: Template, ctx: Ctx): Composed | null {
 // ---------- simulazione ----------
 
 const MIN_DAY_KCAL = 1000;
-const TARGET_DAY_KCAL = 1200;
+/** modalità "durata": kcal minime a persona al giorno perché un piano sia considerato accettabile */
+const MIN_DURATA_KCAL = 600;
+/** obiettivi di kcal a persona al giorno provati in modalità "durata" (si tiene il più lungo) */
+const TARGETS = [1200, 1100, 1000, 900, 800];
 const DURATA_SCALE = 0.7;
 const MEAL_SHARE: Record<MealName, number> = { Colazione: 0.25, Pranzo: 0.4, Cena: 0.35 };
 const TOP_UP: Record<MealName, Kind[]> = {
   Colazione: ["biscotti", "dolce"],
-  Pranzo: ["pasta", "cereale", "pane", "legumi", "patate"],
-  Cena: ["pane", "legumi", "patate", "cereale", "pasta"],
+  Pranzo: ["pasta", "cereale", "ripiena", "pane", "legumi", "patate"],
+  Cena: ["pane", "legumi", "patate", "cereale", "pasta", "ripiena"],
 };
 
 interface HistoryEntry {
   day: number;
   meal: MealName;
   family: Family | null;
+  id?: string; // modello usato
 }
 
 const kcalOf = (items: MealItem[]) => items.reduce((t, i) => t + (i.grams * KCAL100[i.kind]) / 100, 0);
 
-function simulate(products: Product[], people: number, startIso: string, mode: PlanMode): { days: Day[]; history: HistoryEntry[] } {
+function groupsOf(items: MealItem[]) {
+  const kinds = new Set(items.map((i) => i.kind));
+  return {
+    energia: ENERGIA.some((k) => kinds.has(k)),
+    proteine: PROTEINE.some((k) => kinds.has(k)),
+    vegetali: VEGETALI.some((k) => kinds.has(k)),
+  };
+}
+const hasPiatto = (items: MealItem[]) => items.some((i) => PROTEINE_PIATTO.includes(i.kind));
+
+/** Pranzo e cena sono "bilanciati" se coprono energia, proteine e vegetali (la cena può non avere energia). */
+function balancedDay(lunch: MealItem[], dinner: MealItem[]): boolean {
+  const l = groupsOf(lunch);
+  const d = groupsOf(dinner);
+  return l.energia && hasPiatto(lunch) && l.vegetali && hasPiatto(dinner) && d.vegetali;
+}
+
+function simulate(products: Product[], people: number, startIso: string, mode: PlanMode, targetKcal = TARGETS[0], scaleOverride?: number): { days: Day[]; history: HistoryEntry[] } {
   const stocks = makeStocks(products);
-  const scale = mode === "durata" ? DURATA_SCALE : 1;
+  const scale = scaleOverride ?? (mode === "durata" ? DURATA_SCALE : 1);
   const days: Day[] = [];
   const history: HistoryEntry[] = [];
   const freqW = mode === "durata" ? 0.2 : 1;
@@ -424,47 +462,97 @@ function simulate(products: Product[], people: number, startIso: string, mode: P
     const fruit = { n: 0 };
     const meals: Meal[] = [];
 
-    for (const mealName of ["Colazione", "Pranzo", "Cena"] as MealName[]) {
-      const recent = [...history, ...todayHistory];
-      const rank = (list: Template[]) => {
+    const trialCtx = (from: Stock[], f: { n: number }): Ctx => ({
+      stocks: from.map((s) => ({ ...s })),
+      date, people, scale, mode, fruit: { ...f },
+    });
+
+    /** punteggio di un modello già composto (più basso = meglio) */
+    const scoreOf = (t: Template, c: Composed, mealName: MealName, recent: HistoryEntry[]): number => {
+      let score = (mealName === "Pranzo" ? t.lunchPenalty ?? 0 : 0) - Math.max(0, 30 - c.soonest);
+      // lo stesso piatto nello stesso pasto di ieri o dell'altro ieri
+      if (recent.some((h) => h.meal === mealName && h.id === t.id && h.day === d)) score += 20;
+      if (recent.some((h) => h.meal === mealName && h.id === t.id && h.day === d - 1)) score += 8;
+      if (t.family) {
+        const n = recent.filter((h) => h.family === t.family && h.day > d + 1 - 7).length;
+        const f = FREQ[t.family];
+        if (f.max !== undefined && n >= f.max) score += 60 * freqW;
+        if (f.min !== undefined && n < f.min) score -= 10 * freqW;
+        const last = recent[recent.length - 1];
+        if (last?.family === t.family) score += 10;
+        if (recent.some((h) => h.day === d + 1 && h.meal === mealName && h.family === t.family)) score += 12;
+        if (mealName === "Cena" && recent.some((h) => h.day === d + 1 && h.meal === "Pranzo" && h.family === t.family)) score += 8;
+      }
+      if (mode === "durata") score -= c.abundance;
+      return score;
+    };
+
+    const candidates = (mealName: MealName): Template[][] => {
+      const normal = TEMPLATES.filter((t) => t.meals.includes(mealName) && !(t.onlyDurata && mode !== "durata"));
+      const fallback =
+        mealName === "Cena" ? TEMPLATES.filter((t) => t.dinnerFallback && !(t.onlyDurata && mode !== "durata")) : [];
+      return [normal, fallback];
+    };
+
+    /** il modello migliore per un pasto, dato lo stato corrente */
+    const bestFor = (mealName: MealName, recent: HistoryEntry[], from: Stock[], f: { n: number }) => {
+      for (const list of candidates(mealName)) {
         let best: { t: Template; score: number } | null = null;
         for (const t of list) {
-          if (t.onlyDurata && mode !== "durata") continue;
-          const trial: Ctx = {
-            stocks: stocks.map((s) => ({ ...s })),
-            date, people, scale, mode, fruit: { ...fruit },
-          };
-          const c = compose(t, trial);
+          const c = compose(t, trialCtx(from, f));
           if (!c) continue;
-          let score = (mealName === "Pranzo" ? t.lunchPenalty ?? 0 : 0) - Math.max(0, 30 - c.soonest);
-          if (t.family) {
-            const n = recent.filter((h) => h.family === t.family && h.day > d + 1 - 7).length;
-            const f = FREQ[t.family];
-            if (f.max !== undefined && n >= f.max) score += 60 * freqW;
-            if (f.min !== undefined && n < f.min) score -= 10 * freqW;
-            const last = recent[recent.length - 1];
-            if (last?.family === t.family) score += 10;
-            if (recent.some((h) => h.day === d && h.meal === mealName && h.family === t.family)) score += 12;
-            if (recent.some((h) => h.day === d && h.meal === "Pranzo" && mealName === "Cena" && h.family === t.family)) score += 8;
-          }
-          if (mode === "durata") score -= c.abundance;
+          const score = scoreOf(t, c, mealName, recent);
           if (!best || score < best.score) best = { t, score };
         }
-        return best?.t ?? null;
-      };
-
-      const normal = TEMPLATES.filter((t) => t.meals.includes(mealName));
-      let chosen = rank(normal);
-      if (!chosen && mealName === "Cena") chosen = rank(TEMPLATES.filter((t) => t.dinnerFallback));
-
-      let dishes: Dish[] = [];
-      if (chosen) {
-        const real: Ctx = { stocks, date, people, scale, mode, fruit };
-        dishes = compose(chosen, real)?.dishes ?? [];
+        if (best) return best.t;
       }
+      return null;
+    };
 
+    // colazione
+    const breakfast = bestFor("Colazione", history, stocks, fruit);
+    const breakfastDishes = breakfast ? compose(breakfast, { stocks, date, people, scale, mode, fruit })?.dishes ?? [] : [];
+    todayHistory.push({ day: d + 1, meal: "Colazione", family: null });
+
+    // pranzo e cena: in modalità bilanciata si provano le coppie e si tiene la migliore giornata valida,
+    // così il pranzo non consuma tutto ciò che serve alla cena
+    let lunchT: Template | null = null;
+    let dinnerT: Template | null = null;
+    const recentBase = [...history, ...todayHistory];
+    if (mode === "bilanciato") {
+      let bestPair: { l: Template; dn: Template; score: number } | null = null;
+      const cenaLists = candidates("Cena");
+      for (const lList of candidates("Pranzo")) {
+        for (const l of lList) {
+          const lctx = trialCtx(stocks, fruit);
+          const lc = compose(l, lctx);
+          if (!lc) continue;
+          const lItems = lc.dishes.flatMap((x) => x.items);
+          const lScore = scoreOf(l, lc, "Pranzo", recentBase);
+          const recentL = [...recentBase, { day: d + 1, meal: "Pranzo" as MealName, family: l.family, id: l.id }];
+          for (const dList of cenaLists) {
+            for (const dn of dList) {
+              const dctx = trialCtx(lctx.stocks, lctx.fruit);
+              const dc = compose(dn, dctx);
+              if (!dc) continue;
+              if (!balancedDay(lItems, dc.dishes.flatMap((x) => x.items))) continue;
+              const score = lScore + scoreOf(dn, dc, "Cena", recentL) + (dList === cenaLists[1] ? 30 : 0);
+              if (!bestPair || score < bestPair.score) bestPair = { l, dn, score };
+            }
+          }
+        }
+      }
+      if (bestPair) {
+        lunchT = bestPair.l;
+        dinnerT = bestPair.dn;
+      }
+    }
+
+    const real: Ctx = { stocks, date, people, scale, mode, fruit };
+    const build = (mealName: MealName, t: Template | null, dishes0?: Dish[]): Meal => {
+      let dishes: Dish[] = dishes0 ?? (t ? compose(t, real)?.dishes ?? [] : []);
       if (mode === "durata") {
-        const target = TARGET_DAY_KCAL * MEAL_SHARE[mealName] * people;
+        const target = targetKcal * MEAL_SHARE[mealName] * people;
         const extra: MealItem[] = [];
         for (let guard = 0; guard < 40; guard++) {
           const have = kcalOf(dishes.flatMap((x) => x.items)) + kcalOf(extra);
@@ -480,43 +568,39 @@ function simulate(products: Product[], people: number, startIso: string, mode: P
           }
           if (!pick) break;
           const missingG = ((target - have) / KCAL100[pick]) * 100;
-          const got = takeKind({ stocks, date, people, scale, mode, fruit }, pick, Math.max(5, Math.ceil(missingG)), extra);
-          if (got <= 0) break;
+          if (takeKind(real, pick, Math.max(5, Math.ceil(missingG)), extra) <= 0) break;
         }
         if (extra.length) {
           extra.forEach((i) => {
             i.grams = Math.round(i.grams);
             i.perPerson = Math.round((i.grams / people) * 10) / 10;
           });
-          dishes.push({ course: "Integrazione calorica", title: "", items: extra });
+          dishes = [...dishes, { course: "Integrazione calorica", title: "", items: extra }];
         }
       }
-
       const items = dishes.flatMap((x) => x.items);
-      const kinds = new Set(items.map((i) => i.kind));
-      meals.push({
+      return {
         name: mealName,
         dishes,
         items,
-        groups: {
-          energia: ENERGIA.some((k) => kinds.has(k)),
-          proteine: PROTEINE.some((k) => kinds.has(k)),
-          vegetali: VEGETALI.some((k) => kinds.has(k)),
-        },
+        groups: groupsOf(items),
         kcalPerPerson: Math.round(kcalOf(items) / people),
-      });
-      todayHistory.push({ day: d + 1, meal: mealName, family: chosen?.family ?? null });
+      };
+    };
+
+    meals.push(build("Colazione", null, breakfastDishes));
+    for (const mealName of ["Pranzo", "Cena"] as MealName[]) {
+      let t = mealName === "Pranzo" ? lunchT : dinnerT;
+      if (!t) t = bestFor(mealName, [...history, ...todayHistory], stocks, fruit); // durata, o nessuna coppia valida
+      meals.push(build(mealName, t));
+      todayHistory.push({ day: d + 1, meal: mealName, family: t?.family ?? null, id: t?.id });
     }
 
     let ok: boolean;
     if (mode === "bilanciato") {
-      const [, pranzo, cena] = meals;
-      const piatto = (m: Meal) => m.items.some((i) => PROTEINE_PIATTO.includes(i.kind));
-      ok =
-        pranzo.groups.energia && piatto(pranzo) && pranzo.groups.vegetali &&
-        piatto(cena) && cena.groups.vegetali;
+      ok = balancedDay(meals[1].items, meals[2].items);
     } else {
-      ok = meals.reduce((t, m) => t + m.kcalPerPerson, 0) >= MIN_DAY_KCAL;
+      ok = meals.reduce((t, m) => t + m.kcalPerPerson, 0) >= Math.min(MIN_DAY_KCAL, targetKcal);
     }
     if (!ok) {
       stocks.forEach((s, i) => (s.remaining = snapshot[i])); // annulla il consumo del giorno
@@ -545,9 +629,9 @@ export function buildPlan(
   const kinds = new Set(stocks.filter((s) => usable(s, startIso)).map((s) => s.kind));
   const has = (...ks: Kind[]) => ks.some((k) => kinds.has(k));
   const absent: string[] = [];
-  if (!has("verdura")) absent.push("verdura da contorno");
+  if (!has("verdura", "zuppa")) absent.push("verdura da contorno");
   if (!has("frutta", "fruttasecca")) absent.push("frutta");
-  if (!has("pasta", "cereale", "pane")) absent.push("pasta, riso o pane");
+  if (!has("pasta", "ripiena", "cereale", "pane")) absent.push("pasta, riso o pane");
   if (!has(...PROTEINE_PIATTO)) absent.push("proteine (legumi, pesce, uova, carne o formaggi)");
   if (!has("latte", "yogurt")) absent.push("latte o yogurt");
   if (absent.length) {
@@ -557,11 +641,54 @@ export function buildPlan(
     );
   }
 
-  const { days, history } = simulate(products, people, startIso, mode);
+  const avgKcal = (ds: Day[]) =>
+    ds.length ? ds.reduce((t, d) => t + d.meals.reduce((x, m) => x + m.kcalPerPerson, 0), 0) / ds.length : 0;
 
-  if (mode === "durata" && days.length) {
-    warnings.push(`Porzioni ridotte per far durare le scorte (circa ${TARGET_DAY_KCAL} kcal a persona al giorno).`);
+  let { days, history } = simulate(products, people, startIso, mode);
+  if (mode === "durata") {
+    // candidati: pasti bilanciati con porzioni via via ridotte, oppure giornate "piene" di kcal con integrazione.
+    // Si tiene il piano più lungo (a parità, quello con più calorie), quindi mai più corto del bilanciato.
+    // un piano è "accettabile" se garantisce almeno MIN_DURATA_KCAL a persona al giorno
+    type Cand = { days: Day[]; history: HistoryEntry[]; note: string; avg: number };
+    const cands: Cand[] = [];
+    days = [];
+    history = [];
+    const consider = (r: { days: Day[]; history: HistoryEntry[] }, note: string) => {
+      if (r.days.length) cands.push({ ...r, note, avg: avgKcal(r.days) });
+    };
+    for (const sc of [1, 0.9, 0.8, 0.7, 0.6, 0.5]) {
+      consider(
+        simulate(products, people, startIso, "bilanciato", TARGETS[0], sc),
+        sc < 1 ? `Pasti bilanciati con porzioni ridotte al ${Math.round(sc * 100)}% per far durare le scorte.` : "",
+      );
+    }
+    for (const target of TARGETS) {
+      consider(
+        simulate(products, people, startIso, "durata", target),
+        `Porzioni ridotte e integrate con i cibi più abbondanti, per far durare le scorte (circa ${target} kcal a persona al giorno).`,
+      );
+    }
+    const ok = cands.filter((c) => c.avg >= MIN_DURATA_KCAL);
+    const best = (ok.length ? ok : cands).reduce<Cand | null>((b, c) => {
+      if (!b) return c;
+      if (ok.length) return c.days.length > b.days.length || (c.days.length === b.days.length && c.avg > b.avg) ? c : b;
+      return c.avg > b.avg || (c.avg === b.avg && c.days.length > b.days.length) ? c : b; // nessuno basta: il più nutriente
+    }, null);
+    if (best) {
+      ({ days, history } = best);
+      if (best.note) warnings.push(best.note);
+    }
   }
+  if (days.length) {
+    const avg = Math.round(avgKcal(days) / 10) * 10;
+    if (avg < 1200) {
+      warnings.push(
+        `Attenzione: circa ${avg} kcal a persona al giorno, molto sotto il fabbisogno di un adulto (1800–2200). ` +
+          `Le scorte sono poche per ${people} ${people === 1 ? "persona" : "persone"}: bastano per pochi giorni o per pasti ridotti.`,
+      );
+    }
+  }
+
   if (days.length === 0) {
     warnings.push(
       mode === "bilanciato"
