@@ -1,6 +1,8 @@
 {
   "name": "kambusa",
   "private": true,
+  "license": "AGPL-3.0-only",
+  "author": "Paolo Palmerini",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
