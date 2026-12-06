@@ -5,12 +5,19 @@ import { href } from "./router";
 import { useStore } from "./store";
 import { DOCS_ID } from "./standard";
 
+const BACKUP_DAYS = 30;
 const sectionHref = (id: string) => href(`dotazione/${id}`);
 
 export default function Home() {
-  const { evaluation: ev, profile, products, removeExample } = useStore();
+  const { evaluation: ev, profile, products, removeExample, backup, snoozeBackup, today } = useStore();
   if (!ev || !profile) return null;
   const top = ev.missing.slice(0, 3);
+  const daysSince = (iso: string) => Math.round((Date.parse(today) - Date.parse(iso)) / 86_400_000);
+  const real = products.filter((p) => !p.demo).length;
+  const backupDue =
+    real > 0 &&
+    (!backup.lastBackup || daysSince(backup.lastBackup) >= BACKUP_DAYS) &&
+    (!backup.snoozeUntil || backup.snoozeUntil <= today);
   const people = `${profile.persone} ${profile.persone === 1 ? "persona" : "persone"}`;
 
   return (
@@ -26,6 +33,22 @@ export default function Home() {
           >
             Rimuovi l'esempio e inizia
           </button>
+        </div>
+      )}
+      {backupDue && (
+        <div className="warning demo-banner">
+          <p style={{ margin: 0 }}>
+            💾 {backup.lastBackup ? `L'ultima copia di sicurezza risale a più di ${BACKUP_DAYS} giorni fa.` : "Non hai ancora una copia di sicurezza."}{" "}
+            I dati sono solo su questo dispositivo: se si cancellano, si perdono.
+          </p>
+          <div className="row">
+            <a className="btn" href={href("impostazioni")}>
+              Scarica la copia
+            </a>
+            <button className="secondary" onClick={snoozeBackup}>
+              Più tardi
+            </button>
+          </div>
         </div>
       )}
       <Card className={`hero s-${ev.status}`}>

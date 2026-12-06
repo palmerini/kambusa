@@ -10,7 +10,7 @@ import {
 import { Card, NumInput, SourceBadge } from "./ui";
 
 export default function Settings() {
-  const { profile, products, evaluation, docs, today, overrides, setOverrides, addProducts } = useStore();
+  const { profile, products, evaluation, docs, today, overrides, setOverrides, addProducts, backup, markBackup } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ text: string; errors: string[] } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -69,13 +69,21 @@ export default function Settings() {
           Stampa il foglio riepilogativo o scarica l'Excel e tienine una copia aggiornata: serve se l'app non è
           raggiungibile.
         </p>
+        <p className="muted">
+          {backup.lastBackup
+            ? `Ultima copia (Excel): ${new Date(backup.lastBackup + "T00:00:00").toLocaleDateString("it-IT")}.`
+            : "Non hai ancora scaricato una copia: i dati sono solo in questo browser."}
+        </p>
         <div className="row">
           <a className="btn" href={href("stampa")}>
             🖨 Foglio stampabile
           </a>
           <button
             className="secondary"
-            onClick={() => downloadExcel(products, { profile, evaluation, docs, today })}
+            onClick={async () => {
+              await downloadExcel(products, { profile, evaluation, docs, today });
+              await markBackup();
+            }}
           >
             ⬇ Excel
           </button>

@@ -70,7 +70,8 @@ export default function Info() {
         </p>
         <p>
           Se cancelli i dati del browser o cambi dispositivo li perdi: esporta ogni tanto l'Excel dalle{" "}
-          <a href={href("impostazioni")}>Impostazioni</a> come copia di sicurezza.
+          <a href={href("impostazioni")}>Impostazioni</a> come copia di sicurezza. L'app te lo ricorda dopo 30 giorni, e
+          chiede al browser di non cancellare i dati in autonomia (non sempre lo concede).
         </p>
       </Card>
     </div>
