@@ -1,5 +1,6 @@
 import { CATEGORIES, CATEGORY_LABELS, guessCategory } from "./categories";
-import type { Category, NewProduct, Product } from "./types";
+import { ITEM_TYPES, SECTION_LABELS, SECTIONS } from "./standard";
+import { sectionOf, type Category, type NewProduct, type Product, type Section } from "./types";
 
 export interface ImportResult {
   products: NewProduct[];
@@ -10,13 +11,16 @@ export interface ImportResult {
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
 const COLUMNS: Record<string, string[]> = {
-  name: ["prodotto", "nome"],
-  description: ["descrizione"],
+  section: ["sezione"],
+  itemType: ["tipo"],
+  name: ["prodotto", "nome", "articolo"],
+  description: ["descrizione", "note"],
   category: ["categoria"],
-  weight: ["peso confezione (g)", "peso (g)", "peso"],
+  weight: ["peso/volume confezione (g/ml)", "peso confezione (g)", "peso (g)", "peso"],
   quantity: ["quantità", "quantita"],
   expiry: ["scadenza", "data di scadenza"],
   barcode: ["codice a barre", "barcode"],
+  glutenFree: ["senza glutine"],
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -65,10 +69,22 @@ function toCategory(v: unknown, name: string, description: string): Category {
   return guessCategory(name, description);
 }
 
-const dupKey = (name: string, expiry: string, weight: number | null) =>
-  `${norm(name)}|${expiry}|${weight ?? ""}`;
+function toSection(v: unknown): Section | null {
+  const s = norm(v);
+  if (!s) return "cibo"; // file vecchi senza colonna "Sezione"
+  return SECTIONS.find((x) => norm(SECTION_LABELS[x]) === s || x === s) ?? null;
+}
 
-/** Interpreta le righe di un foglio con le colonne prodotte dall'export. */
+function toItemType(v: unknown, section: Exclude<Section, "cibo">): string {
+  const s = norm(v);
+  const found = ITEM_TYPES.find((t) => t.section === section && (norm(t.label) === s || t.id === s));
+  return found?.id ?? ITEM_TYPES.find((t) => t.section === section && t.id.startsWith("altro_"))!.id;
+}
+
+const dupKey = (section: Section, name: string, itemType: string | undefined, expiry: string, weight: number | null) =>
+  `${section}|${norm(name)}|${itemType ?? ""}|${expiry}|${weight ?? ""}`;
+
+/** Interpreta le righe di un foglio con le colonne prodotte dall'export (anche nel formato precedente). */
 export function parseRows(rows: unknown[][], existing: Product[]): ImportResult {
   const result: ImportResult = { products: [], duplicates: 0, errors: [] };
   if (!rows.length) {
@@ -81,12 +97,14 @@ export function parseRows(rows: unknown[][], existing: Product[]): ImportResult 
   for (const [key, aliases] of Object.entries(COLUMNS)) {
     col[key] = header.findIndex((h) => aliases.includes(h));
   }
-  if (col.name < 0 || col.expiry < 0) {
-    result.errors.push('Colonne non riconosciute: servono almeno "Prodotto" e "Scadenza" nella prima riga.');
+  if (col.name < 0) {
+    result.errors.push('Colonne non riconosciute: serve almeno la colonna "Prodotto" nella prima riga.');
     return result;
   }
 
-  const seen = new Set(existing.map((p) => dupKey(p.name, p.expiryDate, p.weightGrams)));
+  const seen = new Set(
+    existing.map((p) => dupKey(sectionOf(p), p.name, p.itemType, p.expiryDate, p.weightGrams)),
+  );
   const cell = (row: unknown[], key: string) => (col[key] >= 0 ? row[col[key]] : undefined);
 
   rows.slice(1).forEach((row, i) => {
@@ -98,17 +116,41 @@ export function parseRows(rows: unknown[][], existing: Product[]): ImportResult 
       result.errors.push(`Riga ${line}: nome mancante.`);
       return;
     }
-    const expiryDate = toIsoDate(cell(row, "expiry"));
-    if (!expiryDate) {
+    const section = toSection(cell(row, "section"));
+    if (!section) {
+      result.errors.push(`Riga ${line} (${name}): sezione "${String(cell(row, "section"))}" non riconosciuta.`);
+      return;
+    }
+
+    const rawExpiry = cell(row, "expiry");
+    const hasRawExpiry = rawExpiry != null && String(rawExpiry).trim() !== "";
+    const expiryDate = hasRawExpiry ? toIsoDate(rawExpiry) : "";
+    if (expiryDate === null || (section === "cibo" && !expiryDate)) {
       result.errors.push(`Riga ${line} (${name}): scadenza mancante o non valida.`);
       return;
     }
-    const weightGrams = toNumber(cell(row, "weight"));
-    const qty = toNumber(cell(row, "quantity"));
-    const description = String(cell(row, "description") ?? "").trim();
-    const barcode = String(cell(row, "barcode") ?? "").replace(/\D/g, "");
 
-    const key = dupKey(name, expiryDate, weightGrams != null && weightGrams > 0 ? weightGrams : null);
+    const qty = toNumber(cell(row, "quantity"));
+    const quantity = qty != null && qty >= 1 ? Math.round(qty) : 1;
+    const description = String(cell(row, "description") ?? "").trim();
+
+    if (section !== "cibo") {
+      const itemType = toItemType(cell(row, "itemType"), section);
+      const key = dupKey(section, name, itemType, expiryDate, null);
+      if (seen.has(key)) {
+        result.duplicates++;
+        return;
+      }
+      seen.add(key);
+      result.products.push({ section, itemType, name, description, weightGrams: null, quantity, expiryDate, barcode: null });
+      return;
+    }
+
+    const weightGrams = toNumber(cell(row, "weight"));
+    const w = weightGrams != null && weightGrams > 0 ? Math.round(weightGrams) : null;
+    const barcode = String(cell(row, "barcode") ?? "").replace(/\D/g, "");
+    const gf = norm(cell(row, "glutenFree"));
+    const key = dupKey("cibo", name, undefined, expiryDate, w);
     if (seen.has(key)) {
       result.duplicates++;
       return;
@@ -116,13 +158,15 @@ export function parseRows(rows: unknown[][], existing: Product[]): ImportResult 
     seen.add(key);
 
     result.products.push({
+      section: "cibo",
       name,
       description,
-      weightGrams: weightGrams != null && weightGrams > 0 ? Math.round(weightGrams) : null,
-      quantity: qty != null && qty >= 1 ? Math.round(qty) : 1,
+      weightGrams: w,
+      quantity,
       expiryDate,
       barcode: barcode || null,
       category: toCategory(cell(row, "category"), name, description),
+      glutenFree: gf === "sì" || gf === "si" || gf === "x" || gf === "true" ? true : undefined,
     });
   });
 
@@ -132,7 +176,7 @@ export function parseRows(rows: unknown[][], existing: Product[]): ImportResult 
   return result;
 }
 
-/** Legge un file .xlsx e lo interpreta. */
+/** Legge il primo foglio di un file .xlsx (l'inventario) e lo interpreta. */
 export async function readImportFile(file: File, existing: Product[]): Promise<ImportResult> {
   try {
     // caricato solo quando serve
@@ -147,4 +191,3 @@ export async function readImportFile(file: File, existing: Product[]): Promise<I
     };
   }
 }
-

@@ -21,7 +21,7 @@ export type Kind =
   | "pomodoro" | "verdura" | "zuppa" | "frutta" | "fruttasecca"
   | "latte" | "yogurt" | "bevanda" | "biscotti" | "dolce" | "olio" | "altro";
 
-const KCAL100: Record<Kind, number> = {
+export const KCAL100: Record<Kind, number> = {
   pasta: 350, ripiena: 300, cereale: 350, pane: 270, patate: 77,
   pesce: 130, uova: 143, carne: 170, salume: 250, legumi: 110, formaggio: 300,
   pomodoro: 25, verdura: 30, zuppa: 35, frutta: 55, fruttasecca: 600,

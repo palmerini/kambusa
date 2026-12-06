@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "favicon.ico", "apple-touch-icon-180x180.png"],
       manifest: {
-        name: "Kambusa",
-        short_name: "Kambusa",
-        description: "Archivio delle scorte alimentari, anche offline",
+        name: "Kambusa – dotazione di emergenza",
+        short_name: "Kambusa – dotazione di emergenza",
+        description: "Dotazione di emergenza per 72 ore: cibo, acqua, pronto soccorso, comunicazione, luce e gas. Funziona anche offline",
         lang: "it",
         theme_color: "#1d4e5f",
         background_color: "#f6f3ec",

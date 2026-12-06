@@ -10,9 +10,12 @@ interface Props {
   startWithScan?: boolean;
   /** se presente, il modulo modifica questo prodotto */
   initial?: Product;
+  /** categoria e opzioni di partenza (es. da "cosa manca") */
+  initialCategory?: Category;
+  initialGlutenFree?: boolean;
 }
 
-export default function ProductForm({ onSave, onCancel, startWithScan, initial }: Props) {
+export default function ProductForm({ onSave, onCancel, startWithScan, initial, initialCategory, initialGlutenFree }: Props) {
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [weight, setWeight] = useState(initial?.weightGrams != null ? String(initial.weightGrams) : "");
@@ -20,8 +23,9 @@ export default function ProductForm({ onSave, onCancel, startWithScan, initial }
   const [expiry, setExpiry] = useState(initial?.expiryDate ?? "");
   const [barcode, setBarcode] = useState(initial?.barcode ?? "");
   const [scanning, setScanning] = useState(!!startWithScan);
-  const [category, setCategory] = useState<Category>(initial?.category ?? "altro");
-  const [categoryTouched, setCategoryTouched] = useState(!!initial?.category);
+  const [category, setCategory] = useState<Category>(initial?.category ?? initialCategory ?? "altro");
+  const [categoryTouched, setCategoryTouched] = useState(!!(initial?.category ?? initialCategory));
+  const [glutenFree, setGlutenFree] = useState(initial?.glutenFree ?? initialGlutenFree ?? false);
   const expiryRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -69,6 +73,8 @@ export default function ProductForm({ onSave, onCancel, startWithScan, initial }
       quantity: Math.max(1, Math.round(Number(quantity)) || 1),
       expiryDate: expiry,
       category,
+      section: "cibo",
+      glutenFree: glutenFree || undefined,
       barcode: barcode.replace(/\D/g, "") || null,
     });
   }
@@ -141,8 +147,9 @@ export default function ProductForm({ onSave, onCancel, startWithScan, initial }
       </label>
       <div className="row">
         <label className="grow">
-          Peso confezione (g)
+          {category === "acqua" ? "Volume confezione (ml)" : "Peso confezione (g)"}
           <input
+            placeholder={category === "acqua" ? "es. 1500" : undefined}
             type="number"
             inputMode="numeric"
             min={0}
@@ -166,6 +173,11 @@ export default function ProductForm({ onSave, onCancel, startWithScan, initial }
       <label>
         Data di scadenza
         <input ref={expiryRef} required type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+      </label>
+
+      <label className="check">
+        <input type="checkbox" checked={glutenFree} onChange={(e) => setGlutenFree(e.target.checked)} />
+        Senza glutine
       </label>
 
       <div className="row">

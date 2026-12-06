@@ -25,13 +25,13 @@ const STAT_LABELS: [keyof Plan["stats"], string][] = [
   ["formaggio", "formaggi"],
 ];
 
-export default function PlanView({ products, onBack }: { products: Product[]; onBack: () => void }) {
+export default function PlanView({ products, defaultPeople, onBack }: { products: Product[]; defaultPeople: number; onBack: () => void }) {
   // il testo resta libero mentre si digita (anche vuoto); il numero valido (1–200) alimenta il piano
-  const [peopleText, setPeopleText] = useState("4");
+  const [peopleText, setPeopleText] = useState(String(defaultPeople));
   const people = Math.min(200, Math.max(1, parseInt(peopleText, 10) || 1));
   const [mode, setMode] = useState<PlanMode>("bilanciato");
   // il piano si ricalcola solo premendo "Rigenera il piano"
-  const [applied, setApplied] = useState<{ people: number; mode: PlanMode }>({ people: 4, mode: "bilanciato" });
+  const [applied, setApplied] = useState<{ people: number; mode: PlanMode }>({ people: defaultPeople, mode: "bilanciato" });
   const plan = useMemo(() => buildPlan(products, applied.people, applied.mode), [products, applied]);
   const dirty = applied.people !== people || applied.mode !== mode;
 
@@ -45,7 +45,7 @@ export default function PlanView({ products, onBack }: { products: Product[]; on
     <div className="plan">
       <div className="row no-print">
         <button className="secondary" onClick={onBack}>
-          ← Kambusa
+          ← Cibo
         </button>
         <button className="secondary" onClick={() => window.print()}>
           🖨 Stampa

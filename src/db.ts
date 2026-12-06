@@ -7,15 +7,25 @@ interface KambusaDB extends DBSchema {
     value: Product;
     indexes: { "by-expiry": string };
   };
+  /** impostazioni: "profile", "standard" (modifiche allo standard), "docs" (checklist) */
+  settings: {
+    key: string;
+    value: unknown;
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<KambusaDB>> | null = null;
 
 function db() {
-  dbPromise ??= openDB<KambusaDB>("kambusa", 1, {
-    upgrade(d) {
-      const store = d.createObjectStore("products", { keyPath: "id" });
-      store.createIndex("by-expiry", "expiryDate");
+  dbPromise ??= openDB<KambusaDB>("kambusa", 2, {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
+        const store = d.createObjectStore("products", { keyPath: "id" });
+        store.createIndex("by-expiry", "expiryDate");
+      }
+      // v2: impostazioni (profilo, standard, checklist). I prodotti esistenti restano validi:
+      // senza `section` sono considerati cibo.
+      if (oldVersion < 2) d.createObjectStore("settings");
     },
   });
   return dbPromise;
@@ -47,4 +57,12 @@ export async function addProducts(list: NewProduct[]): Promise<void> {
     ...list.map((p, i) => tx.store.add({ ...p, id: crypto.randomUUID(), createdAt: now + i })),
     tx.done,
   ]);
+}
+
+export async function getSetting<T>(key: string): Promise<T | undefined> {
+  return (await (await db()).get("settings", key)) as T | undefined;
+}
+
+export async function setSetting(key: string, value: unknown): Promise<void> {
+  await (await db()).put("settings", value, key);
 }

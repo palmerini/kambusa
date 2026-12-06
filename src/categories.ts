@@ -11,6 +11,9 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   frutta: "Frutta e frutta secca",
   dolci: "Dolci e spalmabili",
   condimenti: "Olio, burro, condimenti",
+  acqua: "Acqua",
+  infanzia: "Alimenti per l'infanzia",
+  animali: "Cibo per animali",
   altro: "Altro",
 };
 
@@ -18,6 +21,9 @@ export const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 
 // Il primo match vince: l'ordine conta (es. "cioccolato al latte" → dolci, non latte).
 const RULES: [Category, RegExp][] = [
+  ["acqua", /^\s*acqua\b|acqua (minerale|naturale|frizzante|oligominerale|potabile)|mineral water|\bbottled water\b|^\s*water\b/],
+  ["infanzia", /omogeneizzat|latte in polvere|latte formulato|pappa|svezzamento|baby food|\binfant/],
+  ["animali", /\bcane\b|\bgatto\b|crocchette|pet food|cibo per (cani|gatti|animali)/],
   ["dolci", /cioccolat|nutella|marmellat|confettur|miele|zucchero|crema (di )?nocciol|spread|chocolate|honey|\bjam\b|sugar|dolce|caramell/],
   ["colazione", /biscott|fette biscottate|corn ?flakes|cereali|muesli|brioche|merendin|cracker|grissin|wafer|cookie|biscuit|cereal|granola|plumcake|crostata/],
   ["condimenti", /\bolio\b|\boil\b|burro|butter|margarina|maionese|mayonn|pesto|aceto|vinegar|\bsale\b|\bsalt\b|ketchup|senape/],
