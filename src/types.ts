@@ -34,6 +34,8 @@ export interface Product {
   /** alimento senza glutine */
   glutenFree?: boolean;
   barcode: string | null;
+  /** articolo del kit di esempio (si rimuove dalla Home) */
+  demo?: boolean;
   /** categoria alimentare; assente nei prodotti salvati prima della v0.2 */
   category?: Category;
   createdAt: number;

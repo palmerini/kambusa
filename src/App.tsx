@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from "./store";
 import { isFood } from "./types";
 import Dotazione from "./Dotazione";
 import Home from "./Home";
+import Intro from "./Intro";
 import Info from "./Info";
 import ItemPage from "./ItemPage";
 import Missing from "./Missing";
@@ -12,11 +13,12 @@ import PrintView from "./PrintView";
 import Settings from "./Settings";
 
 function Shell() {
-  const { loaded, profile, evaluation, products } = useStore();
+  const { loaded, profile, evaluation, products, introDone } = useStore();
   const route = useRoute();
 
   if (!loaded) return null;
   if (!profile) return <Onboarding />;
+  if (!introDone) return <Intro />;
 
   const page = route.path[0] ?? "home";
   if (page === "stampa") return <PrintView />;

@@ -8,13 +8,26 @@ import { DOCS_ID } from "./standard";
 const sectionHref = (id: string) => href(`dotazione/${id}`);
 
 export default function Home() {
-  const { evaluation: ev, profile } = useStore();
+  const { evaluation: ev, profile, products, removeExample } = useStore();
   if (!ev || !profile) return null;
   const top = ev.missing.slice(0, 3);
   const people = `${profile.persone} ${profile.persone === 1 ? "persona" : "persone"}`;
 
   return (
     <div className="stack">
+      {products.some((p) => p.demo) && (
+        <div className="warning demo-banner">
+          <p style={{ margin: 0 }}>
+            Stai vedendo un <strong>kit di esempio</strong>: gli articoli con «(esempio)» non sono tuoi.
+          </p>
+          <button
+            className="secondary"
+            onClick={() => confirm("Rimuovere tutti gli articoli di esempio?") && removeExample()}
+          >
+            Rimuovi l'esempio e inizia
+          </button>
+        </div>
+      )}
       <Card className={`hero s-${ev.status}`}>
         <Gauge pct={ev.total} status={ev.status} label={STATUS_LABEL[ev.status]} />
         <div className="hero-text">
