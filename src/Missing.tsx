@@ -4,7 +4,7 @@ import { expiryLabel } from "./format";
 import { href } from "./router";
 import { SECTION_LABELS, DOCS_ID, DOC_ITEMS } from "./standard";
 import { useStore } from "./store";
-import { Card } from "./ui";
+import { Card, SourceBadge } from "./ui";
 import { sectionOf } from "./types";
 
 export default function Missing() {
@@ -35,7 +35,7 @@ export default function Missing() {
                     {suggestion(r)}
                   </span>
                   <div className="muted">
-                    {SECTION_LABELS[r.req.section]} — {r.req.hint}
+                    {SECTION_LABELS[r.req.section]} — {r.req.hint}{" "}<SourceBadge source={r.req.source} />
                     {r.expiring > 0 && " Parte di ciò che hai scade presto."}
                   </div>
                 </div>

@@ -103,8 +103,9 @@ export default function Home() {
       )}
 
       <p className="muted disclaimer">
-        Valutazione indicativa rispetto a una dotazione minima per 72 ore ispirata a linee guida generali di
-        protezione civile: non sostituisce le indicazioni delle autorità né il parere di un medico.
+        Valutazione indicativa rispetto a una dotazione minima per 72 ore, costruita sulle indicazioni della
+        Protezione Civile e della Commissione europea: non sostituisce le indicazioni delle autorità né il parere di un
+        medico. <a href={href("info")}>Fonti e limiti</a>
       </p>
     </div>
   );

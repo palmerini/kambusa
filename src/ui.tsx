@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Status } from "./evaluate";
+import { SOURCE_LABELS, type SourceKind } from "./standard";
 
 /** Indicatore circolare della percentuale di dotazione. */
 export function Gauge({ pct, status, label }: { pct: number; status: Status; label: string }) {
@@ -77,4 +78,13 @@ export function NumInput({
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`card ${className}`}>{children}</section>;
+}
+
+/** Piccola etichetta che dice da dove viene un requisito dello standard. */
+export function SourceBadge({ source }: { source: SourceKind }) {
+  return (
+    <span className={`src src-${source}`} title={SOURCE_LABELS[source]}>
+      {SOURCE_LABELS[source]}
+    </span>
+  );
 }

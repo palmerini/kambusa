@@ -7,7 +7,7 @@ import { useStore } from "./store";
 import {
   effectivePer, isEnabled, PER_LABELS, REQUIREMENTS, SECTION_LABELS, SECTIONS, type PerKey,
 } from "./standard";
-import { Card, NumInput } from "./ui";
+import { Card, NumInput, SourceBadge } from "./ui";
 
 export default function Settings() {
   const { profile, products, evaluation, docs, today, overrides, setOverrides, addProducts } = useStore();
@@ -127,7 +127,7 @@ export default function Settings() {
                     <label className="check">
                       <input type="checkbox" checked={on} onChange={(e) => setEnabled(r.id, e.target.checked)} />
                       <span>
-                        {r.label} <span className="muted">({r.unit})</span>
+                        {r.label} <span className="muted">({r.unit})</span> <SourceBadge source={r.source} />
                       </span>
                     </label>
                     {on && (
@@ -146,6 +146,10 @@ export default function Settings() {
             </ul>
           </details>
         ))}
+        <p className="muted">
+          Le voci vengono da Protezione Civile e linee guida UE; le quantità sono in gran parte stime.{" "}
+          <a href={href("info")}>Fonti e limiti</a>
+        </p>
         <button
           className="secondary"
           disabled={!Object.keys(overrides).length}

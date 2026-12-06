@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from "./store";
 import { isFood } from "./types";
 import Dotazione from "./Dotazione";
 import Home from "./Home";
+import Info from "./Info";
 import ItemPage from "./ItemPage";
 import Missing from "./Missing";
 import Onboarding from "./Onboarding";
@@ -27,7 +28,7 @@ function Shell() {
     { id: "manca", to: href("manca"), icon: "📝", label: "Cosa manca", badge: missing },
     { id: "impostazioni", to: href("impostazioni"), icon: "⚙️", label: "Impostazioni" },
   ];
-  const active = ["nuovo", "modifica", "piano"].includes(page) ? "dotazione" : page;
+  const active = ["nuovo", "modifica", "piano"].includes(page) ? "dotazione" : page === "info" ? "impostazioni" : page;
 
   let content;
   switch (page) {
@@ -49,6 +50,9 @@ function Shell() {
     case "nuovo":
     case "modifica":
       content = <ItemPage route={route} />;
+      break;
+    case "info":
+      content = <Info />;
       break;
     case "impostazioni":
       content = <Settings />;

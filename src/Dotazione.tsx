@@ -6,7 +6,7 @@ import { addLink } from "./links";
 import { href } from "./router";
 import { DOC_ITEMS, DOCS_ID, DOCS_LABEL, EMERGENCY_NUMBERS, SECTION_LABELS, SECTIONS, typeById } from "./standard";
 import { useStore } from "./store";
-import { Bar, Card } from "./ui";
+import { Bar, Card, SourceBadge } from "./ui";
 import { quantityOf, sectionOf, type Product, type Section } from "./types";
 
 type SortKey = "expiry" | "name" | "weight";
@@ -134,7 +134,7 @@ export default function Dotazione({ section }: { section: string }) {
                       <div className="row-line">
                         <span className="row-label">
                           {r.req.label}
-                          {r.req.critical && <span title="Essenziale"> ★</span>}
+                          {r.req.critical && <span title="Essenziale"> ★</span>} <SourceBadge source={r.req.source} />
                         </span>
                         <span className={`row-pct s-${st}`}>
                           {fmtQty(r.req, r.have)} / {fmtQty(r.req, r.needed)}

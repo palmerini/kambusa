@@ -81,6 +81,12 @@ export default function PrintView() {
       <h2>Numeri utili</h2>
       <ul className="plain">{EMERGENCY_NUMBERS.map(([n, l]) => <li key={n}><strong>{n}</strong> — {l}</li>)}</ul>
 
+      <p className="muted">
+        Valutazione indicativa. Fonti: Protezione Civile («Sai come prepararti a un'emergenza?», vademecum «Protezione civile
+        in famiglia») e linee guida della Commissione europea sulle 72 ore di autosufficienza. Le quantità, tranne l'acqua,
+        sono stime.
+      </p>
+
       <h2>Contatti personali</h2>
       {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="write-line" />)}
     </div>
