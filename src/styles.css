@@ -2,10 +2,11 @@
   --bg: #f6f3ec;
   --card: #fff;
   --text: #1c2b30;
-  --muted: #6a7a80;
+  --muted: #5b6b71;
   --primary: #1d4e5f;
+  --on-primary: #fff;
   --danger: #b3261e;
-  --warn: #b26a00;
+  --warn: #8f5400;
   --border: #dcd6c8;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,6 +16,7 @@
     --text: #e8eef0;
     --muted: #8ea0a6;
     --primary: #4aa3bd;
+    --on-primary: #0b1417;
     --danger: #ff7b72;
     --warn: #f0b04a;
     --border: #2c3b40;
@@ -60,7 +62,7 @@ select, input, textarea {
 .empty { text-align: center; color: var(--muted); margin-top: 48px; }
 button {
   font: inherit; cursor: pointer; border: 0; border-radius: 10px;
-  padding: 12px 16px; background: var(--primary); color: #fff; font-weight: 600;
+  padding: 12px 16px; background: var(--primary); color: var(--on-primary); font-weight: 600;
 }
 button.secondary { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
 button.danger { background: transparent; color: var(--danger); padding: 8px 10px; font-size: 1.2rem; }
@@ -123,8 +125,8 @@ button.link { background: none; color: inherit; text-decoration: underline; padd
 .dish ul { margin: 2px 0 0; }
 
 /* ---- Kambusa emergenza 72 h ---- */
-:root { --ok: #2e7d32; --good: #7a9a1f; --warn2: #d98200; --bad: #c62828; }
-@media (prefers-color-scheme: dark) { :root { --ok: #66bb6a; --good: #b5cc4a; --warn2: #f0a030; --bad: #ff7b72; } }
+:root { --ok: #2e7d32; --good: #577208; --warn2: #9a5b00; --bad: #c62828; --on-bad: #fff; }
+@media (prefers-color-scheme: dark) { :root { --ok: #66bb6a; --good: #b5cc4a; --warn2: #f0a030; --bad: #ff7b72; --on-bad: #11191c; } }
 .stack { display: grid; gap: 12px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
 .card h3 { margin: 0 0 8px; }
@@ -133,7 +135,7 @@ button.link { background: none; color: inherit; text-decoration: underline; padd
 a { color: var(--primary); }
 .btn, .btn-small {
   display: inline-block; text-decoration: none; text-align: center; border-radius: 10px;
-  background: var(--primary); color: #fff; font-weight: 600; padding: 12px 16px;
+  background: var(--primary); color: var(--on-primary); font-weight: 600; padding: 12px 16px;
 }
 .btn.secondary { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
 .btn-small { padding: 6px 12px; font-size: 0.85rem; white-space: nowrap; }
@@ -172,7 +174,7 @@ a { color: var(--primary); }
 /* sezioni */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .chips a { white-space: nowrap; padding: 8px 14px; border: 1px solid var(--border); border-radius: 20px; text-decoration: none; background: var(--card); color: var(--text); font-size: 0.9rem; }
-.chips a.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.chips a.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .list a.edit { text-decoration: none; padding: 8px 10px; font-size: 1.2rem; }
 .std { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
 details summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
@@ -186,7 +188,7 @@ details summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 .nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; font-size: 0.7rem; text-decoration: none; color: var(--muted); }
 .nav a.active { color: var(--primary); font-weight: 700; }
 .nav-icon { position: relative; font-size: 1.3rem; line-height: 1.2; }
-.badge { position: absolute; top: -4px; right: -14px; background: var(--bad); color: #fff; font-size: 0.65rem; border-radius: 10px; padding: 1px 5px; font-weight: 700; }
+.badge { position: absolute; top: -4px; right: -14px; background: var(--bad); color: var(--on-bad); font-size: 0.65rem; border-radius: 10px; padding: 1px 5px; font-weight: 700; }
 .fab { bottom: calc(58px + env(safe-area-inset-bottom)); padding-bottom: 8px; }
 
 /* foglio stampabile */
