@@ -1,4 +1,5 @@
 import { fmtQty, STATUS_LABEL, suggestion } from "./evaluate";
+import { Icon } from "./icons";
 import { formatVolume, formatWeight } from "./format";
 import { back } from "./router";
 import { DOC_ITEMS, EMERGENCY_NUMBERS, SECTION_LABELS, SECTIONS, typeById } from "./standard";
@@ -15,10 +16,10 @@ export default function PrintView() {
   return (
     <div className="app print-page">
       <div className="row no-print">
-        <button className="secondary" onClick={back}>← Indietro</button>
-        <button onClick={() => window.print()}>🖨 Stampa</button>
+        <button className="secondary" onClick={back}><Icon name="back" size={18} /> Indietro</button>
+        <button onClick={() => window.print()}><Icon name="print" size={18} /> Stampa</button>
       </div>
-      <h1>⚓ Dotazione di emergenza 72 ore</h1>
+      <h1>Dotazione di emergenza 72 ore</h1>
       <p>
         Aggiornata al {date} · {profile.persone} {profile.persone === 1 ? "persona" : "persone"}
         {profile.neonati > 0 && `, ${profile.neonati} neonati`}

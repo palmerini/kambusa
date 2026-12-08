@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Icon } from "./icons";
 import Scanner from "./Scanner";
 import { CATEGORIES, CATEGORY_LABELS, guessCategory } from "./categories";
 import { lookupBarcode } from "./lookup";
@@ -92,7 +93,7 @@ export default function ProductForm({ onSave, onCancel, startWithScan, initial, 
     <form className="form" onSubmit={submit}>
       <h2>{initial ? "Modifica prodotto" : "Nuovo prodotto"}</h2>
       <button type="button" className="secondary" onClick={() => setScanning(true)}>
-        📷 Leggi codice a barre
+        <Icon name="camera" size={20} /> Leggi codice a barre
       </button>
       <label>
         Codice a barre

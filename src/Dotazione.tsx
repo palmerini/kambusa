@@ -7,6 +7,7 @@ import { href } from "./router";
 import { DOC_ITEMS, DOCS_ID, DOCS_LABEL, EMERGENCY_NUMBERS, SECTION_LABELS, SECTIONS, typeById } from "./standard";
 import { useStore } from "./store";
 import { Bar, Card, SourceBadge } from "./ui";
+import { Icon } from "./icons";
 import { quantityOf, sectionOf, type Product, type Section } from "./types";
 
 type SortKey = "expiry" | "name" | "weight";
@@ -17,9 +18,12 @@ function DocsChecklist() {
   return (
     <div className="stack">
       <Card>
-        <h3>
-          {DOCS_LABEL} · {done}/{DOC_ITEMS.length}
-        </h3>
+        <div className="card-head">
+          <h3>{DOCS_LABEL}</h3>
+          <span className={`row-pct s-${done === DOC_ITEMS.length ? "ok" : "warn"}`}>
+            {done}/{DOC_ITEMS.length}
+          </span>
+        </div>
         <ul className="checklist">
           {DOC_ITEMS.map((d) => (
             <li key={d.id}>
@@ -63,20 +67,21 @@ function ItemRow({ p, onDelete }: { p: Product; onDelete: (p: Product) => void }
     const t = typeById(p.itemType);
     meta = [`${q} ${t?.unit ?? "pz"}`, t?.label].filter(Boolean).join(" · ");
   }
+  const pillCls = exp.cls === "expired" ? "expired" : exp.cls.startsWith("soon") ? "soon" : "";
   return (
-    <li>
+    <li className={exp.cls === "expired" ? "is-expired" : undefined}>
       <div className="info">
         <strong>{p.name}</strong>
         {p.description && <span className="muted">{p.description}</span>}
-        <span className={`exp ${exp.cls}`}>{exp.text}</span>
         <span className="muted">{meta}</span>
+        {exp.text && <span className={`pill ${pillCls}`}>{exp.text}</span>}
       </div>
       <div className="actions">
-        <a className="edit" role="button" aria-label={`Modifica ${p.name}`} href={href(`modifica/${p.id}`)}>
-          ✏️
+        <a className="icon-btn" aria-label={`Modifica ${p.name}`} href={href(`modifica/${p.id}`)}>
+          <Icon name="edit" size={20} />
         </a>
-        <button className="danger" aria-label={`Elimina ${p.name}`} onClick={() => onDelete(p)}>
-          🗑
+        <button className="icon-btn del" aria-label={`Elimina ${p.name}`} onClick={() => onDelete(p)}>
+          <Icon name="trash" size={20} />
         </button>
       </div>
     </li>
@@ -110,11 +115,13 @@ export default function Dotazione({ section }: { section: string }) {
     <div className="stack">
       <nav className="chips" aria-label="Sezioni">
         {SECTIONS.map((s) => (
-          <a key={s} href={href(`dotazione/${s}`)} className={!isDocs && s === sec ? "on" : ""}>
+          <a key={s} href={href(`dotazione/${s}`)} className={!isDocs && s === sec ? "on" : ""} aria-current={!isDocs && s === sec ? "page" : undefined}>
+            <Icon name={s} size={18} />
             {SECTION_LABELS[s]}
           </a>
         ))}
-        <a href={href(`dotazione/${DOCS_ID}`)} className={isDocs ? "on" : ""}>
+        <a href={href(`dotazione/${DOCS_ID}`)} className={isDocs ? "on" : ""} aria-current={isDocs ? "page" : undefined}>
+          <Icon name={DOCS_ID} size={18} />
           {DOCS_LABEL}
         </a>
       </nav>
@@ -125,7 +132,12 @@ export default function Dotazione({ section }: { section: string }) {
         <>
           {result && result.reqs.length > 0 && (
             <Card>
-              <h3>Rispetto al minimo per 72 h</h3>
+              <div className="card-head">
+                <h3>Rispetto al minimo per 72 h</h3>
+                <span className={`row-pct s-${statusOf(result.pct)}`} style={{ fontSize: "1.25rem", fontFamily: "var(--display)" }}>
+                  {Math.round(result.pct * 100)}%
+                </span>
+              </div>
               <ul className="rows">
                 {result.reqs.map((r) => {
                   const st = statusOf(r.pct);
@@ -134,18 +146,21 @@ export default function Dotazione({ section }: { section: string }) {
                       <div className="row-line">
                         <span className="row-label">
                           {r.req.label}
-                          {r.req.critical && <span title="Essenziale"> ★</span>} <SourceBadge source={r.req.source} />
+                          {r.req.critical && (
+                            <span className="star" title="Essenziale">
+                              {" "}★<span className="sr-only"> essenziale</span>
+                            </span>
+                          )}
                         </span>
                         <span className={`row-pct s-${st}`}>
                           {fmtQty(r.req, r.have)} / {fmtQty(r.req, r.needed)}
                         </span>
                       </div>
                       <Bar pct={r.pct} status={st} />
-                      {r.pct < 1 && (
-                        <a className="btn-small" href={addLink(r.req)}>
-                          Aggiungi
-                        </a>
-                      )}
+                      <div className="row-foot">
+                        <SourceBadge source={r.req.source} />
+                        {r.pct < 1 && <a href={addLink(r.req)}>+ Aggiungi</a>}
+                      </div>
                     </li>
                   );
                 })}
@@ -164,8 +179,8 @@ export default function Dotazione({ section }: { section: string }) {
                 </select>
               </label>
               <div className="tools">
-                <a className="btn secondary" href={href("piano")}>
-                  🍽 Piano pasti
+                <a className="btn" href={href("piano")}>
+                  <Icon name="meal" size={18} /> Piano pasti
                 </a>
               </div>
             </div>
@@ -182,16 +197,16 @@ export default function Dotazione({ section }: { section: string }) {
           <div className="fab">
             {sec === "cibo" ? (
               <>
-                <a className="btn secondary" href={href("nuovo", { sezione: "cibo", scan: "1" })}>
-                  📷 Scansiona
+                <a className="btn" href={href("nuovo", { sezione: "cibo", scan: "1" })}>
+                  <Icon name="scan" size={22} stroke={2.2} /> Scansiona
                 </a>
-                <a className="btn" href={href("nuovo", { sezione: "cibo" })}>
-                  ＋ Manuale
+                <a className="btn secondary" href={href("nuovo", { sezione: "cibo" })}>
+                  <Icon name="plus" size={22} stroke={2.2} /> Manuale
                 </a>
               </>
             ) : (
               <a className="btn" href={href("nuovo", { sezione: sec })}>
-                ＋ Aggiungi
+                <Icon name="plus" size={22} stroke={2.2} /> Aggiungi
               </a>
             )}
           </div>

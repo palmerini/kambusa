@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Icon } from "./icons";
 import { buildPlan, type Plan, type PlanMode } from "./plan";
 import type { Product } from "./types";
 
@@ -45,10 +46,10 @@ export default function PlanView({ products, defaultPeople, onBack }: { products
     <div className="plan">
       <div className="row no-print">
         <button className="secondary" onClick={onBack}>
-          ← Cibo
+          <Icon name="back" size={18} /> Cibo
         </button>
         <button className="secondary" onClick={() => window.print()}>
-          🖨 Stampa
+          <Icon name="print" size={18} /> Stampa
         </button>
       </div>
       <h2>Piano utilizzo scorte</h2>

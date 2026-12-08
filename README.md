@@ -66,6 +66,11 @@ L'immagine di anteprima per la condivisione è `public/og.png` (1200×630).
 ## Contribuire
 Segnalazioni e proposte sono benvenute, in particolare su fonti e quantità della dotazione standard.
 
+## Aspetto
+Tema chiaro e scuro (segue l'impostazione del sistema), colori e caratteri in `src/styles.css`, icone in
+`src/icons.tsx`. I caratteri Inter e Space Grotesk sono inclusi in `src/fonts/` (SIL Open Font License 1.1,
+vedi i file `LICENSE-*.txt`): nessuna richiesta a server esterni.
+
 ## Licenza
 Copyright (C) 2026 Paolo Palmerini.
 

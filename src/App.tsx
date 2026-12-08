@@ -10,6 +10,7 @@ import Missing from "./Missing";
 import Onboarding from "./Onboarding";
 import PlanView from "./PlanView";
 import PrintView from "./PrintView";
+import { Icon } from "./icons";
 import Settings from "./Settings";
 
 function Shell() {
@@ -25,10 +26,10 @@ function Shell() {
 
   const missing = evaluation?.missing.length ?? 0;
   const tabs: { id: string; to: string; icon: string; label: string; badge?: number }[] = [
-    { id: "home", to: href("home"), icon: "🏠", label: "Home" },
-    { id: "dotazione", to: href("dotazione/cibo"), icon: "🧰", label: "Dotazione" },
-    { id: "manca", to: href("manca"), icon: "📝", label: "Cosa manca", badge: missing },
-    { id: "impostazioni", to: href("impostazioni"), icon: "⚙️", label: "Impostazioni" },
+    { id: "home", to: href("home"), icon: "home", label: "Home" },
+    { id: "dotazione", to: href("dotazione/cibo"), icon: "logo", label: "Dotazione" },
+    { id: "manca", to: href("manca"), icon: "list", label: "Cosa manca", badge: missing },
+    { id: "impostazioni", to: href("impostazioni"), icon: "settings", label: "Impostazioni" },
   ];
   const active = ["nuovo", "modifica", "piano"].includes(page) ? "dotazione" : page === "info" ? "impostazioni" : page;
 
@@ -63,21 +64,50 @@ function Shell() {
       content = <Home />;
   }
 
+  const titles: Record<string, string> = {
+    dotazione: "Dotazione",
+    manca: "Cosa manca",
+    impostazioni: "Impostazioni",
+    info: "Fonti e limiti",
+    piano: "Piano pasti",
+    nuovo: "Nuovo articolo",
+    modifica: "Modifica articolo",
+  };
+  const title = titles[page];
+
   return (
-    <div className="app">
-      <header>
-        <h1>⚓ Kambusa</h1>
-        <span className="muted">Emergenza 72 ore</span>
-      </header>
+    <div className={`app${page === "dotazione" && route.path[1] !== "documenti" ? " has-fab" : ""}`}>
+      {title ? (
+        <header className="page-head">
+          <span className="eyebrow">Kambusa</span>
+          <h1>{title}</h1>
+        </header>
+      ) : (
+        <header className="topbar">
+          <a className="brand" href={href("home")}>
+            <span className="brand-mark">
+              <Icon name="logo" size={26} stroke={2.2} />
+            </span>
+            <span className="brand-name">
+              <strong>Kambusa</strong>
+              <span>Emergenza 72 ore</span>
+            </span>
+          </a>
+        </header>
+      )}
       {content}
       <nav className="nav no-print" aria-label="Navigazione principale">
         {tabs.map((t) => (
-          <a key={t.id} href={t.to} className={active === t.id ? "active" : ""} aria-current={active === t.id ? "page" : undefined}>
-            <span className="nav-icon">
-              {t.icon}
-              {!!t.badge && <span className="badge">{t.badge}</span>}
-            </span>
-            {t.label}
+          <a
+            key={t.id}
+            href={t.to}
+            className={active === t.id ? "active" : ""}
+            aria-current={active === t.id ? "page" : undefined}
+            aria-label={active === t.id ? undefined : t.badge ? `${t.label}, ${t.badge} voci` : t.label}
+          >
+            <Icon name={t.icon} size={active === t.id ? 22 : 24} stroke={active === t.id ? 2.2 : 2} />
+            <span className="nav-label">{t.label}</span>
+            {!!t.badge && <span className="badge" aria-hidden="true">{t.badge}</span>}
           </a>
         ))}
       </nav>

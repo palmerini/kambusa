@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
 
 interface Props {
   onDetected: (code: string) => void;
@@ -153,7 +154,7 @@ export default function Scanner({ onDetected, onClose }: Props) {
         <div className="row scanner-tools">
           {caps.torch && (
             <button type="button" className="secondary" onClick={toggleTorch}>
-              {torch ? "🔦 Spegni luce" : "🔦 Accendi luce"}
+              <Icon name="torch" size={18} /> {torch ? "Spegni luce" : "Accendi luce"}
             </button>
           )}
           {caps.zoom && (

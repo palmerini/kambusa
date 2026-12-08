@@ -2,25 +2,25 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Status } from "./evaluate";
 import { SOURCE_LABELS, type SourceKind } from "./standard";
 
-/** Indicatore circolare della percentuale di dotazione. */
+/** Indicatore circolare della percentuale di dotazione (pensato per il riquadro scuro della Home). */
 export function Gauge({ pct, status, label }: { pct: number; status: Status; label: string }) {
-  const r = 62;
+  const r = 52;
   const c = 2 * Math.PI * r;
   const shown = Math.round(pct * 100);
   return (
-    <div className={`gauge s-${status}`} role="img" aria-label={`${label}: ${shown}%`}>
-      <svg viewBox="0 0 160 160" width="168" height="168">
-        <circle cx="80" cy="80" r={r} className="gauge-bg" />
+    <div className={`gauge h-${status}`} role="img" aria-label={`${label}: ${shown}%`}>
+      <svg viewBox="0 0 120 120" width="128" height="128" aria-hidden="true">
+        <circle cx="60" cy="60" r={r} className="gauge-bg" />
         <circle
-          cx="80" cy="80" r={r}
+          cx="60" cy="60" r={r}
           className="gauge-fg"
           strokeDasharray={`${c * Math.min(1, pct)} ${c}`} opacity={pct > 0 ? 1 : 0}
-          transform="rotate(-90 80 80)"
+          transform="rotate(-90 60 60)"
         />
       </svg>
-      <div className="gauge-text">
+      <div className="gauge-text" aria-hidden="true">
         <strong>{shown}%</strong>
-        <span>{label}</span>
+        <span>di 72 ore</span>
       </div>
     </div>
   );

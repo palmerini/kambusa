@@ -1,24 +1,25 @@
 import { useState } from "react";
+import { Icon } from "./icons";
 import { useStore } from "./store";
 
 const STEPS = [
   {
-    icon: "🧰",
+    icon: "logo",
     title: "Inserisci ciò che hai",
     text: "Cibo e acqua, pronto soccorso, comunicazione, luce e gas, igiene e riparo. Per il cibo puoi scansionare il codice a barre.",
   },
   {
-    icon: "📊",
+    icon: "chart",
     title: "Guarda quanto sei coperto",
     text: "Nella Home vedi una percentuale rispetto a un minimo per 72 ore, calcolato sul tuo nucleo familiare.",
   },
   {
-    icon: "📝",
+    icon: "list",
     title: "Segui i consigli",
     text: "«Cosa manca» ti dice cosa e quanto aggiungere, e cosa sostituire perché scaduto o in scadenza.",
   },
   {
-    icon: "📴",
+    icon: "offline",
     title: "Funziona anche offline",
     text: "I dati restano sul tuo dispositivo. Esporta l'Excel o stampa il foglio per avere una copia cartacea sempre aggiornata.",
   },
@@ -32,40 +33,63 @@ export default function Intro() {
   const s = STEPS[step];
 
   return (
-    <div className="app onboarding">
-      <h1>⚓ Kambusa</h1>
-      {!last ? (
-        <div className="stack">
-          <section className="card intro-card">
-            <div className="intro-icon" aria-hidden>{s.icon}</div>
-            <h2>{s.title}</h2>
-            <p>{s.text}</p>
-            <p className="muted">
-              {step + 1} di {STEPS.length}
-            </p>
-          </section>
-          <div className="row">
-            <button className="secondary" onClick={() => setStep(STEPS.length)}>
-              Salta
-            </button>
-            <button onClick={() => setStep(step + 1)}>Avanti</button>
-          </div>
+    <div className="intro">
+      <div className="intro-top">
+        <div className="dots" role="img" aria-label={last ? "Ultimo passo" : `Passo ${step + 1} di ${STEPS.length}`}>
+          {STEPS.map((_, i) => (
+            <span key={i} className={i < step ? "done" : i === step ? "on" : undefined} />
+          ))}
         </div>
+        {!last && (
+          <button className="link-btn" onClick={() => setStep(STEPS.length)}>
+            Salta
+          </button>
+        )}
+      </div>
+
+      {!last ? (
+        <>
+          <div className="intro-art" aria-hidden="true">
+            <Icon name={s.icon} size={96} stroke={1.6} />
+          </div>
+          <div className="intro-body">
+            <span className="eyebrow">
+              {step + 1} di {STEPS.length}
+            </span>
+            <h1>{s.title}</h1>
+            <p>{s.text}</p>
+          </div>
+          <div className="intro-actions">
+            {step > 0 && (
+              <button className="icon-only" aria-label="Indietro" onClick={() => setStep(step - 1)}>
+                <Icon name="back" size={22} stroke={2.4} />
+              </button>
+            )}
+            <button onClick={() => setStep(step + 1)}>
+              Avanti <Icon name="next" size={20} stroke={2.4} />
+            </button>
+          </div>
+        </>
       ) : (
-        <div className="stack">
-          <section className="card">
-            <h2>Come vuoi cominciare?</h2>
+        <>
+          <div className="intro-art" aria-hidden="true">
+            <Icon name="logo" size={96} stroke={1.6} />
+          </div>
+          <div className="intro-body">
+            <h1>Come vuoi cominciare?</h1>
             <p>
               Puoi partire da una dotazione vuota, oppure provare l'app con un <strong>kit di esempio</strong>{" "}
               (volutamente incompleto) per vedere come funzionano valutazione e consigli. Gli articoli di esempio si
               riconoscono dal nome e li togli con un tasto dalla Home.
             </p>
-          </section>
-          <button onClick={() => finishIntro(true)}>Prova con un kit di esempio</button>
-          <button className="secondary" onClick={() => finishIntro(false)}>
-            Parto da zero
-          </button>
-        </div>
+          </div>
+          <div className="choice" style={{ marginTop: "auto" }}>
+            <button onClick={() => finishIntro(true)}>Prova con un kit di esempio</button>
+            <button className="secondary" onClick={() => finishIntro(false)}>
+              Parto da zero
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

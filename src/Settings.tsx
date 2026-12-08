@@ -8,6 +8,7 @@ import {
   effectivePer, isEnabled, PER_LABELS, REQUIREMENTS, SECTION_LABELS, SECTIONS, type PerKey,
 } from "./standard";
 import { Card, NumInput, SourceBadge } from "./ui";
+import { Icon } from "./icons";
 
 export default function Settings() {
   const { profile, products, evaluation, docs, today, overrides, setOverrides, addProducts, backup, markBackup } = useStore();
@@ -46,20 +47,24 @@ export default function Settings() {
   return (
     <div className="stack">
       <Card>
-        <h3>Nucleo familiare</h3>
-        {editing ? (
-          <ProfileForm initial={profile} submitLabel="Salva" onDone={() => setEditing(false)} />
-        ) : (
-          <p>
-            {profile.persone} {profile.persone === 1 ? "persona" : "persone"}
-            {profile.neonati > 0 && `, ${profile.neonati} neonati`}
-            {profile.anziani > 0 && `, ${profile.anziani} anziani`}
-            {profile.celiaci > 0 && `, ${profile.celiaci} celiaci`}
-            {profile.animali > 0 && `, ${profile.animali} animali`}{" "}
+        <div className="card-head">
+          <h3>Nucleo familiare</h3>
+          {!editing && (
             <button className="link-btn" onClick={() => setEditing(true)}>
               Modifica
             </button>
-          </p>
+          )}
+        </div>
+        {editing ? (
+          <ProfileForm initial={profile} submitLabel="Salva" onDone={() => setEditing(false)} />
+        ) : (
+          <div className="fam">
+            <div><strong>{profile.persone}</strong><span>{profile.persone === 1 ? "persona" : "persone"}</span></div>
+            <div><strong>{profile.neonati}</strong><span>{profile.neonati === 1 ? "neonato" : "neonati"}</span></div>
+            <div><strong>{profile.anziani}</strong><span>{profile.anziani === 1 ? "anziano" : "anziani"}</span></div>
+            <div><strong>{profile.celiaci}</strong><span>{profile.celiaci === 1 ? "celiaco" : "celiaci"}</span></div>
+            <div><strong>{profile.animali}</strong><span>{profile.animali === 1 ? "animale" : "animali"}</span></div>
+          </div>
         )}
       </Card>
 
@@ -69,27 +74,34 @@ export default function Settings() {
           Stampa il foglio riepilogativo o scarica l'Excel e tienine una copia aggiornata: serve se l'app non è
           raggiungibile.
         </p>
-        <p className="muted">
-          {backup.lastBackup
-            ? `Ultima copia (Excel): ${new Date(backup.lastBackup + "T00:00:00").toLocaleDateString("it-IT")}.`
-            : "Non hai ancora scaricato una copia: i dati sono solo in questo browser."}
-        </p>
-        <div className="row">
-          <a className="btn" href={href("stampa")}>
-            🖨 Foglio stampabile
+        {backup.lastBackup ? (
+          <p className="ok-note">
+            <Icon name="check" size={18} stroke={2.4} />
+            Ultima copia (Excel): {new Date(backup.lastBackup + "T00:00:00").toLocaleDateString("it-IT")}
+          </p>
+        ) : (
+          <p className="warning" style={{ fontSize: "0.875rem" }}>
+            Non hai ancora scaricato una copia: i dati sono solo in questo browser.
+          </p>
+        )}
+        <div className="stack" style={{ gap: 10, marginTop: 14 }}>
+          <a className="btn dark" href={href("stampa")}>
+            <Icon name="print" size={20} /> Foglio stampabile
           </a>
+          <div className="grid2">
           <button
-            className="secondary"
+            className="soft"
             onClick={async () => {
               await downloadExcel(products, { profile, evaluation, docs, today });
               await markBackup();
             }}
           >
-            ⬇ Excel
+            <Icon name="download" size={20} /> Excel
           </button>
-          <button className="secondary" onClick={() => fileRef.current?.click()}>
-            ⬆ Importa
+          <button className="soft" onClick={() => fileRef.current?.click()}>
+            <Icon name="upload" size={20} /> Importa
           </button>
+          </div>
           <input
             ref={fileRef}
             type="file"
@@ -132,11 +144,21 @@ export default function Settings() {
                 const on = isEnabled(r, overrides);
                 return (
                   <li key={r.id}>
-                    <label className="check">
-                      <input type="checkbox" checked={on} onChange={(e) => setEnabled(r.id, e.target.checked)} />
-                      <span>
-                        {r.label} <span className="muted">({r.unit})</span> <SourceBadge source={r.source} />
+                    <label className="std-head">
+                      <span className={on ? undefined : "off"}>
+                        <span>
+                          {r.label} <span className="muted">({r.unit})</span>
+                        </span>
+                        <SourceBadge source={r.source} />
                       </span>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        className="switch"
+                        checked={on}
+                        onChange={(e) => setEnabled(r.id, e.target.checked)}
+                        aria-label={`${r.label}: ${on ? "attivo" : "disattivato"}`}
+                      />
                     </label>
                     {on && (
                       <div className="grid2">
