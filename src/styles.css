@@ -72,7 +72,7 @@
   --shadow: 0 8px 24px rgba(11, 40, 48, 0.14);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #071a20;
     --card: #0f2a31;
@@ -106,6 +106,40 @@
     --t-doc-bg: #173840; --t-doc: #7fd0e0;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #071a20;
+  --card: #0f2a31;
+  --card-2: #173840;
+  --text: #eaf2f1;
+  --muted: #9db3b8;
+  --border: #21424a;
+  --border-strong: #2f5660;
+  --track: #21424a;
+  --primary: #7fd0e0;
+  --ink: #12343d;
+  --ink-2: #1a414b;
+  --ink-track: #234c56;
+  --ok: #5fd08e;
+  --good: #b5d84a;
+  --warn2: #ffb25c;
+  --bad: #ff8a7e;
+  --danger: #ff8a7e;
+  --warn: #ffc37a;
+  --ok-bg: #143826;
+  --ok-text: #5fd08e;
+  --warn-bg: #3a2a12;
+  --warn-text: #ffc37a;
+  --bad-bg: #3a1e1e;
+  --bad-text: #ff9a8f;
+  --t-cibo-bg: #16324a; --t-cibo: #8cc2f2;
+  --t-ps-bg: #3a1e1e; --t-ps: #ff9a8f;
+  --t-com-bg: #2a2347; --t-com: #c3aef5;
+  --t-luce-bg: #3a2a12; --t-luce: #ffc37a;
+  --t-igiene-bg: #143826; --t-igiene: #5fd08e;
+  --t-doc-bg: #173840; --t-doc: #7fd0e0;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 * { box-sizing: border-box; }
@@ -246,9 +280,11 @@ input.switch::after {
 input.switch:checked { background: var(--ink); }
 input.switch:checked::after { transform: translateX(18px); background: var(--accent); }
 @media (prefers-color-scheme: dark) {
-  input.switch:checked { background: var(--accent); }
-  input.switch:checked::after { background: #0b2830; }
+  :root:not([data-theme="light"]) input.switch:checked { background: var(--accent); }
+  :root:not([data-theme="light"]) input.switch:checked::after { background: #0b2830; }
 }
+:root[data-theme="dark"] input.switch:checked { background: var(--accent); }
+:root[data-theme="dark"] input.switch:checked::after { background: #0b2830; }
 
 /* stepper numerico */
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border-radius: var(--r-lg); padding: 8px; }
@@ -386,7 +422,8 @@ input.switch:checked::after { transform: translateX(18px); background: var(--acc
   background: var(--card); color: var(--text); text-decoration: none; font-size: 0.875rem; font-weight: 600; white-space: nowrap;
 }
 .chips a.on { background: var(--ink); color: var(--on-ink); }
-@media (prefers-color-scheme: dark) { .chips a.on { background: var(--accent); color: var(--on-accent); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chips a.on { background: var(--accent); color: var(--on-accent); } }
+:root[data-theme="dark"] .chips a.on { background: var(--accent); color: var(--on-accent); }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
 .row-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .row-label { font-weight: 600; font-size: 0.9375rem; }
@@ -448,7 +485,8 @@ details[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
   height: 68px; padding: 0 8px; border-radius: 34px; background: var(--ink); box-shadow: var(--shadow);
   display: flex; align-items: center; justify-content: space-between;
 }
-@media (prefers-color-scheme: dark) { .nav { box-shadow: 0 0 0 1px var(--border), var(--shadow); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nav { box-shadow: 0 0 0 1px var(--border), var(--shadow); } }
+:root[data-theme="dark"] .nav { box-shadow: 0 0 0 1px var(--border), var(--shadow); }
 .nav a {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
   min-width: 52px; height: 52px; border-radius: 26px; color: var(--nav-icon); text-decoration: none;
@@ -550,3 +588,7 @@ details[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
 .link-btn .icon { margin-right: 2px; }
 .mi-text .src, .std-head .src { align-self: flex-start; }
 .card .missing + .muted { margin-top: 14px; }
+
+.theme-pick { background: transparent; padding: 0; }
+.theme-pick legend { float: none; margin-bottom: 8px; font-size: 1.0625rem; color: var(--text); font-weight: 700; }
+.theme-pick label.radio { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9375rem; }

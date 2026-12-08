@@ -9,12 +9,14 @@ import {
 } from "./standard";
 import { Card, NumInput, SourceBadge } from "./ui";
 import { Icon } from "./icons";
+import { getTheme, setTheme, type Theme } from "./theme";
 
 export default function Settings() {
   const { profile, products, evaluation, docs, today, overrides, setOverrides, addProducts, backup, markBackup } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ text: string; errors: string[] } | null>(null);
   const [editing, setEditing] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(getTheme);
   if (!profile || !evaluation) return null;
 
   async function handleImport(e: ChangeEvent<HTMLInputElement>) {
@@ -66,6 +68,35 @@ export default function Settings() {
             <div><strong>{profile.animali}</strong><span>{profile.animali === 1 ? "animale" : "animali"}</span></div>
           </div>
         )}
+      </Card>
+
+      <Card>
+        <fieldset className="modes theme-pick">
+          <legend>Aspetto</legend>
+          {(
+            [
+              ["auto", "Automatico", "segue il dispositivo"],
+              ["light", "Chiaro", ""],
+              ["dark", "Scuro", ""],
+            ] as [Theme, string, string][]
+          ).map(([v, label, hint]) => (
+            <label key={v} className="radio">
+              <input
+                type="radio"
+                name="theme"
+                checked={theme === v}
+                onChange={() => {
+                  setTheme(v);
+                  setThemeState(v);
+                }}
+              />
+              <span>
+                <strong>{label}</strong>
+                {hint && <span className="muted"> — {hint}</span>}
+              </span>
+            </label>
+          ))}
+        </fieldset>
       </Card>
 
       <Card>
