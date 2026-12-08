@@ -80,6 +80,21 @@ export default function Info() {
           chiede al browser di non cancellare i dati in autonomia (non sempre lo concede).
         </p>
       </Card>
+
+      <Card>
+        <h2 className="card-title">Autore e codice sorgente</h2>
+        <p>
+          Kambusa è software libero (licenza AGPL-3.0), ideato e sviluppato da Paolo Palmerini.
+          Per segnalazioni e proposte: <a href="mailto:paolo.palmerini@gmail.com">paolo.palmerini@gmail.com</a>.
+        </p>
+        <p>
+          Il codice è pubblico su{" "}
+          <a href="https://github.com/palmerini/kambusa" target="_blank" rel="noopener noreferrer">
+            github.com/palmerini/kambusa
+          </a>
+          .
+        </p>
+      </Card>
     </div>
   );
 }

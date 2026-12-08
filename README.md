@@ -79,3 +79,6 @@ Kambusa è software libero, rilasciato con licenza **GNU Affero General Public L
 modifiche con la stessa licenza.
 
 I dati dei prodotti arrivano da Open Food Facts, sotto licenza ODbL.
+
+## Autore e contatti
+Paolo Palmerini, <paolo.palmerini@gmail.com>. Codice sorgente: https://github.com/palmerini/kambusa
