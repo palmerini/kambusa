@@ -1,10 +1,16 @@
 import { href } from "./router";
 import { SOURCE_LABELS, SOURCES } from "./standard";
 import { Card } from "./ui";
+import Disclaimer from "./Disclaimer";
 
 export default function Info() {
   return (
     <div className="stack">
+      <Card>
+        <h2 className="card-title">Prima di cominciare</h2>
+        <Disclaimer links />
+      </Card>
+
       <Card>
         <h2 className="card-title">Cos'è Kambusa</h2>
         <p>

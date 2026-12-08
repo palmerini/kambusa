@@ -604,3 +604,12 @@ main:focus { outline: none; }
 /* link da solo su una riga: bersaglio di tocco di almeno 44px */
 .card-head a, .sec-head a { display: inline-flex; align-items: center; min-height: 44px; }
 .btn-small { min-height: 44px; display: inline-flex; align-items: center; }
+
+.disclaimer-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; counter-reset: nota; }
+.disclaimer-list li { counter-increment: nota; position: relative; padding-left: 34px; font-size: 0.9375rem; line-height: 1.45; color: var(--text); }
+.disclaimer-list li::before {
+  content: counter(nota); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ink); color: var(--on-ink); font-size: 0.8125rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.disclaimer-list strong { display: block; }
+.intro-body .disclaimer-list { margin-top: 6px; }

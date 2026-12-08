@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "./icons";
 import { useStore } from "./store";
+import Disclaimer from "./Disclaimer";
 
 const STEPS = [
   {
@@ -29,32 +30,54 @@ const STEPS = [
 export default function Intro() {
   const { finishIntro } = useStore();
   const [step, setStep] = useState(0);
-  const last = step === STEPS.length;
+  // dopo i passaggi c'è la nota «Prima di cominciare», poi la scelta finale
+  const NOTE = STEPS.length;
+  const TOTAL = STEPS.length + 1;
+  const last = step === TOTAL;
+  const isNote = step === NOTE;
   const s = STEPS[step];
 
   return (
     <div className="intro">
       <div className="intro-top">
-        <div className="dots" role="img" aria-label={last ? "Ultimo passo" : `Passo ${step + 1} di ${STEPS.length}`}>
-          {STEPS.map((_, i) => (
+        <div className="dots" role="img" aria-label={last ? "Ultimo passo" : `Passo ${step + 1} di ${TOTAL}`}>
+          {Array.from({ length: TOTAL }).map((_, i) => (
             <span key={i} className={i < step ? "done" : i === step ? "on" : undefined} />
           ))}
         </div>
-        {!last && (
-          <button className="link-btn" onClick={() => setStep(STEPS.length)}>
+        {step < NOTE && (
+          <button className="link-btn" onClick={() => setStep(NOTE)}>
             Salta
           </button>
         )}
       </div>
 
-      {!last ? (
+      {isNote ? (
+        <>
+          <div className="intro-body">
+            <span className="eyebrow">
+              {step + 1} di {TOTAL}
+            </span>
+            <h1>Prima di cominciare</h1>
+            <Disclaimer />
+          </div>
+          <div className="intro-actions">
+            <button className="icon-only" aria-label="Indietro" onClick={() => setStep(step - 1)}>
+              <Icon name="back" size={22} stroke={2.4} />
+            </button>
+            <button onClick={() => setStep(step + 1)}>
+              Ho capito <Icon name="next" size={20} stroke={2.4} />
+            </button>
+          </div>
+        </>
+      ) : !last ? (
         <>
           <div className="intro-art" aria-hidden="true">
             <Icon name={s.icon} size={96} stroke={1.6} />
           </div>
           <div className="intro-body">
             <span className="eyebrow">
-              {step + 1} di {STEPS.length}
+              {step + 1} di {TOTAL}
             </span>
             <h1>{s.title}</h1>
             <p>{s.text}</p>
