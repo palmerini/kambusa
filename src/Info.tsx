@@ -6,7 +6,7 @@ export default function Info() {
   return (
     <div className="stack">
       <Card>
-        <h3>Cos'è Kambusa</h3>
+        <h2 className="card-title">Cos'è Kambusa</h2>
         <p>
           Kambusa ti aiuta a preparare la dotazione di emergenza della tua famiglia per almeno 72 ore: cibo e acqua,
           pronto soccorso, comunicazione, luce e gas, igiene e riparo. Confronta ciò che hai con un minimo e ti dice cosa
@@ -15,7 +15,7 @@ export default function Info() {
       </Card>
 
       <Card>
-        <h3>Da dove viene la dotazione standard</h3>
+        <h2 className="card-title">Da dove viene la dotazione standard</h2>
         <p>
           Le <strong>voci</strong> (gli oggetti da avere) seguono queste fonti ufficiali. Le fonti però danno poche
           <strong> quantità</strong>: indicano numeri solo per l'acqua e per un cambio di vestiti a persona. Tutto il resto
@@ -50,7 +50,7 @@ export default function Info() {
       </Card>
 
       <Card>
-        <h3>Limiti</h3>
+        <h2 className="card-title">Limiti</h2>
         <ul className="plain">
           <li>La valutazione è indicativa: non sostituisce le indicazioni delle autorità né il parere di un medico.</li>
           <li>
@@ -62,7 +62,7 @@ export default function Info() {
       </Card>
 
       <Card>
-        <h3>Dati e privacy</h3>
+        <h2 className="card-title">Dati e privacy</h2>
         <p>
           I dati restano <strong>solo su questo dispositivo</strong>, nel browser. Non c'è registrazione, non c'è
           tracciamento e non vengono inviati dati a nessun server. Solo la ricerca di un codice a barre contatta il

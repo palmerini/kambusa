@@ -144,7 +144,7 @@ export default function Home() {
 
       <section className="card">
         <div className="card-head">
-          <h3>Cosa manca</h3>
+          <h2 className="card-title">Cosa manca</h2>
           <a href={href("manca")}>Vedi tutto ({ev.missing.length})</a>
         </div>
         {top.length === 0 ? (
@@ -181,7 +181,7 @@ export default function Home() {
 
       {(ev.expired.length > 0 || ev.expiring.length > 0) && (
         <section className="card">
-          <h3>Scadenze</h3>
+          <h2 className="card-title">Scadenze</h2>
           {ev.expired.length > 0 && (
             <p className="alert" style={{ margin: "0 0 12px" }}>
               <Icon name="alert" size={20} stroke={2.2} />

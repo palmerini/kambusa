@@ -78,7 +78,7 @@ export default function Missing() {
 
       {ev.expired.length > 0 && (
         <section className="card">
-          <h3>Da sostituire: scaduti ({ev.expired.length})</h3>
+          <h2 className="card-title">Da sostituire: scaduti ({ev.expired.length})</h2>
           <p className="muted">Gli articoli scaduti non contano nella valutazione.</p>
           <ul className="dated">
             {ev.expired.map((p) => (
@@ -96,7 +96,7 @@ export default function Missing() {
 
       {ev.expiring.length > 0 && (
         <section className="card">
-          <h3>In scadenza entro 90 giorni ({ev.expiring.length})</h3>
+          <h2 className="card-title">In scadenza entro 90 giorni ({ev.expiring.length})</h2>
           <ul className="dated">
             {ev.expiring.map((p) => (
               <li key={p.id}>
@@ -110,7 +110,7 @@ export default function Missing() {
 
       {docsLeft.length > 0 && (
         <section className="card dark">
-          <h3>Documenti e contatti</h3>
+          <h2 className="card-title">Documenti e contatti</h2>
           <p className="muted">
             {docsLeft.length} {docsLeft.length === 1 ? "cosa da fare" : "cose da fare"} nella checklist
           </p>

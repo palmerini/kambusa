@@ -50,7 +50,7 @@ export default function Settings() {
     <div className="stack">
       <Card>
         <div className="card-head">
-          <h3>Nucleo familiare</h3>
+          <h2 className="card-title">Nucleo familiare</h2>
           {!editing && (
             <button className="link-btn" onClick={() => setEditing(true)}>
               Modifica
@@ -100,7 +100,7 @@ export default function Settings() {
       </Card>
 
       <Card>
-        <h3>Copia cartacea e Excel</h3>
+        <h2 className="card-title">Copia cartacea e Excel</h2>
         <p className="muted">
           Stampa il foglio riepilogativo o scarica l'Excel e tienine una copia aggiornata: serve se l'app non è
           raggiungibile.
@@ -162,7 +162,7 @@ export default function Settings() {
       </Card>
 
       <Card>
-        <h3>Dotazione standard</h3>
+        <h2 className="card-title">Dotazione standard</h2>
         <p className="muted">
           Il minimo per 72 ore è una proposta modificabile: attiva o disattiva i requisiti e cambia le quantità.
         </p>

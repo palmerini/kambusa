@@ -19,7 +19,7 @@ function DocsChecklist() {
     <div className="stack">
       <Card>
         <div className="card-head">
-          <h3>{DOCS_LABEL}</h3>
+          <h2 className="card-title">{DOCS_LABEL}</h2>
           <span className={`row-pct s-${done === DOC_ITEMS.length ? "ok" : "warn"}`}>
             {done}/{DOC_ITEMS.length}
           </span>
@@ -39,7 +39,7 @@ function DocsChecklist() {
         </ul>
       </Card>
       <Card>
-        <h3>Numeri utili</h3>
+        <h2 className="card-title">Numeri utili</h2>
         <ul className="plain">
           {EMERGENCY_NUMBERS.map(([n, l]) => (
             <li key={n}>
@@ -133,7 +133,7 @@ export default function Dotazione({ section }: { section: string }) {
           {result && result.reqs.length > 0 && (
             <Card>
               <div className="card-head">
-                <h3>Rispetto al minimo per 72 h</h3>
+                <h2 className="card-title">Rispetto al minimo per 72 h</h2>
                 <span className={`row-pct s-${statusOf(result.pct)}`} style={{ fontSize: "1.25rem", fontFamily: "var(--display)" }}>
                   {Math.round(result.pct * 100)}%
                 </span>

@@ -14,7 +14,7 @@ export default function PrintView() {
   const fmtDate = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("it-IT");
 
   return (
-    <div className="app print-page">
+    <main className="app print-page">
       <div className="row no-print">
         <button className="secondary" onClick={back}><Icon name="back" size={18} /> Indietro</button>
         <button onClick={() => window.print()}><Icon name="print" size={18} /> Stampa</button>
@@ -90,6 +90,6 @@ export default function PrintView() {
 
       <h2>Contatti personali</h2>
       {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="write-line" />)}
-    </div>
+    </main>
   );
 }
